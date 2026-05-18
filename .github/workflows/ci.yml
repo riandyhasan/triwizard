@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: jat
+          POSTGRES_PASSWORD: jat
+          POSTGRES_DB: jat
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U jat -d jat"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://jat:jat@localhost:5432/jat
+      BETTER_AUTH_SECRET: ci-only-secret-not-used-in-prod
+      BETTER_AUTH_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Apply migrations
+        run: pnpm db:migrate
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Build
+        run: pnpm build
+      - name: Integration tests (data layer)
+        run: |
+          pnpm tsx scripts/verify-phase1.ts
+          pnpm tsx scripts/verify-phase2.ts
+          pnpm tsx scripts/verify-phase3.ts
+          pnpm tsx scripts/verify-phase4.ts
+          pnpm tsx scripts/verify-phase5.ts
+          pnpm tsx scripts/verify-phase6.ts

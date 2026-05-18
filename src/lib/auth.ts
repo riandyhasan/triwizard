@@ -45,6 +45,26 @@ export const auth = betterAuth({
       })
     },
   },
+  user: {
+    changeEmail: {
+      enabled: true,
+      sendChangeEmailVerification: async ({
+        user,
+        newEmail,
+        url,
+      }: {
+        user: { email: string }
+        newEmail: string
+        url: string
+      }) => {
+        await sendEmail({
+          to: user.email,
+          subject: 'Confirm your Job Tracker email change',
+          text: `Confirm changing your email to ${newEmail}:\n\n${url}`,
+        })
+      },
+    },
+  },
   socialProviders: {
     ...(googleConfigured && {
       google: {

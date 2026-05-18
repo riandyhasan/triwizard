@@ -13,11 +13,13 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AuthedSettingsRouteImport } from './routes/_authed/settings'
 import { Route as AuthedDocumentsRouteImport } from './routes/_authed/documents'
 import { Route as AuthedBoardRouteImport } from './routes/_authed/board'
 import { Route as AuthedAnalyticsRouteImport } from './routes/_authed/analytics'
 import { Route as AuthedApplicationsIndexRouteImport } from './routes/_authed/applications/index'
+import { Route as ApiDocumentsDocumentIdRouteImport } from './routes/api/documents/$documentId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AuthedApplicationsApplicationIdRouteImport } from './routes/_authed/applications/$applicationId'
 
@@ -39,6 +41,11 @@ const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AuthedRoute,
+} as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthedSettingsRoute = AuthedSettingsRouteImport.update({
   id: '/settings',
@@ -65,6 +72,11 @@ const AuthedApplicationsIndexRoute = AuthedApplicationsIndexRouteImport.update({
   path: '/applications/',
   getParentRoute: () => AuthedRoute,
 } as any)
+const ApiDocumentsDocumentIdRoute = ApiDocumentsDocumentIdRouteImport.update({
+  id: '/api/documents/$documentId',
+  path: '/api/documents/$documentId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -85,8 +97,10 @@ export interface FileRoutesByFullPath {
   '/board': typeof AuthedBoardRoute
   '/documents': typeof AuthedDocumentsRoute
   '/settings': typeof AuthedSettingsRoute
+  '/api/health': typeof ApiHealthRoute
   '/applications/$applicationId': typeof AuthedApplicationsApplicationIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/documents/$documentId': typeof ApiDocumentsDocumentIdRoute
   '/applications/': typeof AuthedApplicationsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -96,9 +110,11 @@ export interface FileRoutesByTo {
   '/board': typeof AuthedBoardRoute
   '/documents': typeof AuthedDocumentsRoute
   '/settings': typeof AuthedSettingsRoute
+  '/api/health': typeof ApiHealthRoute
   '/': typeof AuthedIndexRoute
   '/applications/$applicationId': typeof AuthedApplicationsApplicationIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/documents/$documentId': typeof ApiDocumentsDocumentIdRoute
   '/applications': typeof AuthedApplicationsIndexRoute
 }
 export interface FileRoutesById {
@@ -110,9 +126,11 @@ export interface FileRoutesById {
   '/_authed/board': typeof AuthedBoardRoute
   '/_authed/documents': typeof AuthedDocumentsRoute
   '/_authed/settings': typeof AuthedSettingsRoute
+  '/api/health': typeof ApiHealthRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/applications/$applicationId': typeof AuthedApplicationsApplicationIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/documents/$documentId': typeof ApiDocumentsDocumentIdRoute
   '/_authed/applications/': typeof AuthedApplicationsIndexRoute
 }
 export interface FileRouteTypes {
@@ -125,8 +143,10 @@ export interface FileRouteTypes {
     | '/board'
     | '/documents'
     | '/settings'
+    | '/api/health'
     | '/applications/$applicationId'
     | '/api/auth/$'
+    | '/api/documents/$documentId'
     | '/applications/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -136,9 +156,11 @@ export interface FileRouteTypes {
     | '/board'
     | '/documents'
     | '/settings'
+    | '/api/health'
     | '/'
     | '/applications/$applicationId'
     | '/api/auth/$'
+    | '/api/documents/$documentId'
     | '/applications'
   id:
     | '__root__'
@@ -149,9 +171,11 @@ export interface FileRouteTypes {
     | '/_authed/board'
     | '/_authed/documents'
     | '/_authed/settings'
+    | '/api/health'
     | '/_authed/'
     | '/_authed/applications/$applicationId'
     | '/api/auth/$'
+    | '/api/documents/$documentId'
     | '/_authed/applications/'
   fileRoutesById: FileRoutesById
 }
@@ -159,7 +183,9 @@ export interface RootRouteChildren {
   AuthedRoute: typeof AuthedRouteWithChildren
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
+  ApiHealthRoute: typeof ApiHealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiDocumentsDocumentIdRoute: typeof ApiDocumentsDocumentIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -191,6 +217,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof AuthedIndexRouteImport
       parentRoute: typeof AuthedRoute
+    }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authed/settings': {
       id: '/_authed/settings'
@@ -226,6 +259,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/applications/'
       preLoaderRoute: typeof AuthedApplicationsIndexRouteImport
       parentRoute: typeof AuthedRoute
+    }
+    '/api/documents/$documentId': {
+      id: '/api/documents/$documentId'
+      path: '/api/documents/$documentId'
+      fullPath: '/api/documents/$documentId'
+      preLoaderRoute: typeof ApiDocumentsDocumentIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -271,7 +311,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthedRoute: AuthedRouteWithChildren,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
+  ApiHealthRoute: ApiHealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiDocumentsDocumentIdRoute: ApiDocumentsDocumentIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
