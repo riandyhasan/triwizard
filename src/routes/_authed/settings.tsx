@@ -21,14 +21,17 @@ import {
 import { authClient } from '@/lib/auth-client'
 import { useTheme, type Theme } from '@/components/theme-provider'
 import { deleteAccount, exportUserData } from '@/server/functions/account'
+import { getAuthProviders } from '@/server/functions/session'
 
 export const Route = createFileRoute('/_authed/settings')({
+  loader: () => getAuthProviders(),
   component: SettingsPage,
 })
 
 function SettingsPage() {
   const navigate = useNavigate()
   const { theme, setTheme } = useTheme()
+  const { capabilities } = Route.useLoaderData()
 
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' })
   const [pwBusy, setPwBusy] = useState(false)
@@ -77,7 +80,7 @@ function SettingsPage() {
     )
     const a = document.createElement('a')
     a.href = url
-    a.download = 'job-tracker-export.json'
+    a.download = 'triwizard-export.json'
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
     toast.success('Data exported')
@@ -154,27 +157,35 @@ function SettingsPage() {
         <CardHeader>
           <CardTitle>Update email</CardTitle>
           <CardDescription>
-            A confirmation link is sent to your current address.
+            {capabilities.changeEmail
+              ? 'A confirmation link is sent to your current address.'
+              : 'Email changes are not available with the current sign-in method.'}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form
-            onSubmit={changeEmail}
-            className="flex flex-wrap items-end gap-2"
-          >
-            <div className="flex-1 space-y-1.5">
-              <Label htmlFor="ne">New email</Label>
-              <Input
-                id="ne"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-            <Button type="submit" disabled={emailBusy || !email}>
-              {emailBusy ? 'Sending…' : 'Send confirmation'}
-            </Button>
-          </form>
+          {capabilities.changeEmail ? (
+            <form
+              onSubmit={changeEmail}
+              className="flex flex-wrap items-end gap-2"
+            >
+              <div className="flex-1 space-y-1.5">
+                <Label htmlFor="ne">New email</Label>
+                <Input
+                  id="ne"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+              <Button type="submit" disabled={emailBusy || !email}>
+                {emailBusy ? 'Sending…' : 'Send confirmation'}
+              </Button>
+            </form>
+          ) : (
+            <p className="text-muted-foreground text-sm">
+              Not available in this mode.
+            </p>
+          )}
         </CardContent>
       </Card>
 

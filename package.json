@@ -1,5 +1,5 @@
 {
-  "name": "job-application-tracker",
+  "name": "triwizard",
   "private": true,
   "type": "module",
   "imports": {

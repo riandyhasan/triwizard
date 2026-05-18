@@ -72,7 +72,7 @@ function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-xl">Welcome back</CardTitle>
-          <CardDescription>Sign in to your Job Tracker</CardDescription>
+          <CardDescription>Sign in to your Triwizard</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <form onSubmit={onSubmit} className="space-y-4" noValidate>

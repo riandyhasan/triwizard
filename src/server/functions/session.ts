@@ -1,29 +1,34 @@
 // Session lookup usable from route beforeLoad (runs on the server during SSR
-// and on the client during navigation).
+// and on the client during navigation). Strategy-agnostic via authStrategy.
 import { createServerFn } from '@tanstack/react-start'
 import { getRequest } from '@tanstack/react-start/server'
-import { auth } from '@/lib/auth'
 import { socialProvidersConfigured } from '@/lib/auth'
+import { authStrategy } from '@/lib/auth-strategy'
+import { AUTH_STRATEGY, registerGate } from '@/lib/config'
 
 export const getSession = createServerFn({ method: 'GET' }).handler(
   async () => {
     const request = getRequest()
-    const session = await auth.api.getSession({ headers: request.headers })
-    if (!session?.user) return null
-    return {
-      user: {
-        id: session.user.id,
-        name: session.user.name,
-        email: session.user.email,
-        image: session.user.image ?? null,
-        emailVerified: session.user.emailVerified,
-      },
-    }
+    return authStrategy.getSession(request.headers)
   },
 )
 
-// Exposes which OAuth providers have credentials so the UI can hide buttons
-// that would otherwise 500.
+// Single client-facing config surface: which OAuth providers exist (so the
+// UI hides buttons that would 500), the active strategy, its capabilities,
+// and the registration-gate name (NOT its value) so the register page can
+// show/attach the invite-token field. Pages never read config directly.
 export const getAuthProviders = createServerFn({ method: 'GET' }).handler(
-  async () => socialProvidersConfigured,
+  async () => {
+    const oauth = authStrategy.capabilities.oauth
+    return {
+      google: oauth ? socialProvidersConfigured.google : false,
+      github: oauth ? socialProvidersConfigured.github : false,
+      strategy: AUTH_STRATEGY,
+      capabilities: authStrategy.capabilities,
+      registerGate: {
+        enabled: registerGate.enabled,
+        headerName: registerGate.headerName,
+      },
+    }
+  },
 )

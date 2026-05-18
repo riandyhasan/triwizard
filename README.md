@@ -1,4 +1,4 @@
-# Job Application Tracker
+# Triwizard
 
 A personal, single-user job-application tracker: pipeline dashboard with an
 interactive Sankey funnel, Kanban board, analytics, and document management.
@@ -52,8 +52,8 @@ Multi-stage `Dockerfile` (build on `node:22-slim`, runtime serves the
 self-contained Nitro `.output`):
 
 ```bash
-docker build -t job-tracker .
-docker run -p 3000:3000 --env-file .env job-tracker
+docker build -t triwizard .
+docker run -p 3000:3000 --env-file .env triwizard
 ```
 
 Health probe: `GET /api/health` → `{"status":"ok","db":true}` (503 if the DB

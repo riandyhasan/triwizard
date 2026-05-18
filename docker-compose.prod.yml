@@ -1,0 +1,34 @@
+# Production compose for the VM. Postgres is host-installed; the container uses
+# host networking so DATABASE_URL can point at localhost:5432 with no pg_hba
+# changes. The base docker-compose.yml (bundled Postgres/MinIO) is for local dev
+# only and is NOT used here.
+services:
+  # One-shot DB migration. Built from the Dockerfile `build` stage because it
+  # has the source tree + drizzle-kit; the runtime image deliberately does not.
+  migrate:
+    build:
+      context: .
+      target: build
+    env_file: [.env]
+    network_mode: host
+    command: ["pnpm", "db:migrate"]
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: triwizard-app
+    env_file: [.env]
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      STORAGE_DRIVER: local
+      LOCAL_STORAGE_PATH: /app/triwizard/uploads
+    network_mode: host          # app binds host :3000; reaches Postgres at localhost:5432
+    volumes:
+      - uploads:/app/triwizard/uploads
+    restart: unless-stopped
+
+volumes:
+  uploads:

@@ -29,7 +29,7 @@ export const auth = betterAuth({
     sendResetPassword: async ({ user, url }) => {
       await sendEmail({
         to: user.email,
-        subject: 'Reset your Job Tracker password',
+        subject: 'Reset your Triwizard password',
         text: `Reset your password using this link:\n\n${url}\n\nIf you didn't request this, ignore this email.`,
       })
     },
@@ -40,7 +40,7 @@ export const auth = betterAuth({
     sendVerificationEmail: async ({ user, url }) => {
       await sendEmail({
         to: user.email,
-        subject: 'Verify your Job Tracker email',
+        subject: 'Verify your Triwizard email',
         text: `Welcome! Verify your email using this link:\n\n${url}`,
       })
     },
@@ -59,7 +59,7 @@ export const auth = betterAuth({
       }) => {
         await sendEmail({
           to: user.email,
-          subject: 'Confirm your Job Tracker email change',
+          subject: 'Confirm your Triwizard email change',
           text: `Confirm changing your email to ${newEmail}:\n\n${url}`,
         })
       },

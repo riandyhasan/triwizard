@@ -5,7 +5,7 @@ import nodemailer from 'nodemailer'
 type SendArgs = { to: string; subject: string; text: string; html?: string }
 
 const host = process.env.SMTP_HOST
-const from = process.env.EMAIL_FROM ?? 'Job Tracker <no-reply@jobtracker.local>'
+const from = process.env.EMAIL_FROM ?? 'Triwizard <no-reply@triwizard.local>'
 
 const transporter = host
   ? nodemailer.createTransport({

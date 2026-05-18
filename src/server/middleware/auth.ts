@@ -2,7 +2,7 @@
 // userId into context. userId is NEVER taken from client input — only here.
 import { createMiddleware } from '@tanstack/react-start'
 import { getRequest } from '@tanstack/react-start/server'
-import { auth } from '@/lib/auth'
+import { authStrategy } from '@/lib/auth-strategy'
 
 export class UnauthorizedError extends Error {
   constructor() {
@@ -14,7 +14,7 @@ export class UnauthorizedError extends Error {
 export const authMiddleware = createMiddleware({ type: 'function' }).server(
   async ({ next }) => {
     const request = getRequest()
-    const session = await auth.api.getSession({ headers: request.headers })
+    const session = await authStrategy.getSession(request.headers)
     if (!session?.user) throw new UnauthorizedError()
     return next({
       context: { userId: session.user.id, user: session.user },

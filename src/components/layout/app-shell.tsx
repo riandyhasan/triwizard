@@ -38,7 +38,7 @@ export function AppShell({
       >
         <div className="mb-6 flex items-center justify-between px-2">
           <Link to="/" className="text-lg font-bold">
-            Job Tracker
+            Triwizard
           </Link>
           <Button
             variant="ghost"

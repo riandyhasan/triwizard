@@ -21,7 +21,7 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'Job Application Tracker' },
+      { title: 'Triwizard' },
     ],
     links: [{ rel: 'stylesheet', href: appCss }],
     scripts: [{ children: themeInitScript }],

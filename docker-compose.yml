@@ -33,6 +33,30 @@ services:
     volumes:
       - miniodata:/data
 
+  # VM deployment target. AUTH_STRATEGY / REGISTER_* / secrets come from .env;
+  # DB host and uploads path are overridden for the container network.
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jat-app
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://jat:jat@db:5432/jat
+      STORAGE_DRIVER: local
+      LOCAL_STORAGE_PATH: /app/uploads
+    ports:
+      - "3000:3000"
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:
   miniodata:
+  uploads:

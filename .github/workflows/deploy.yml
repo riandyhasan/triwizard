@@ -1,0 +1,70 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref to deploy
+        required: false
+        default: master
+
+concurrency:
+  group: deploy-vm
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      # Clean tarball of committed files only (no .git / node_modules / .output).
+      - name: Package source
+        run: git archive --format=tar.gz -o deploy.tar.gz HEAD
+
+      - name: Copy to VM
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USER }}
+          password: ${{ secrets.VM_PASSWORD }}
+          source: deploy.tar.gz
+          target: /opt/triwizard
+
+      - name: Build, migrate, restart
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          PROD_ENV: ${{ secrets.PROD_ENV }}
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USER }}
+          password: ${{ secrets.VM_PASSWORD }}
+          envs: PROD_ENV
+          script: |
+            set -euo pipefail
+            cd /opt/triwizard
+            tar xzf deploy.tar.gz && rm -f deploy.tar.gz
+            printf '%s' "$PROD_ENV" > .env && chmod 600 .env
+            docker compose -f docker-compose.prod.yml build
+            docker compose -f docker-compose.prod.yml run --rm migrate
+            docker compose -f docker-compose.prod.yml up -d app
+            docker compose -f docker-compose.prod.yml ps
+            docker image prune -f
+            sleep 5
+            curl -fsS http://localhost:3000/api/health

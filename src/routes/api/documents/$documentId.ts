@@ -2,17 +2,13 @@
 // then streams (local) or 302-redirects to a presigned URL (s3).
 import { createFileRoute } from '@tanstack/react-router'
 import { and, eq } from 'drizzle-orm'
-import { auth } from '@/lib/auth'
+import { authStrategy } from '@/lib/auth-strategy'
 import { db } from '@/db'
 import { documents } from '@/db/app-schema'
-import {
-  STORAGE_DRIVER,
-  getObjectBytes,
-  presignedGetUrl,
-} from '@/lib/storage'
+import { storage } from '@/lib/storage'
 
 async function handler({ request }: { request: Request }) {
-  const session = await auth.api.getSession({ headers: request.headers })
+  const session = await authStrategy.getSession(request.headers)
   if (!session?.user) return new Response('Unauthorized', { status: 401 })
 
   const url = new URL(request.url)
@@ -31,12 +27,12 @@ async function handler({ request }: { request: Request }) {
   }
   if (!doc) return new Response('Not found', { status: 404 })
 
-  if (STORAGE_DRIVER === 's3') {
-    const signed = await presignedGetUrl(doc.storagePath, 3600)
+  if (storage.supportsSignedUrl) {
+    const signed = await storage.getSignedUrl(doc.storagePath, 3600)
     if (signed) return Response.redirect(signed, 302)
   }
 
-  const bytes = await getObjectBytes(doc.storagePath)
+  const bytes = await storage.getObjectBytes(doc.storagePath)
   return new Response(new Uint8Array(bytes), {
     headers: {
       'Content-Type': doc.mimeType,

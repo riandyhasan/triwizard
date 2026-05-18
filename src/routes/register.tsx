@@ -1,5 +1,10 @@
 import { useState } from 'react'
-import { Link, createFileRoute, redirect } from '@tanstack/react-router'
+import {
+  Link,
+  createFileRoute,
+  redirect,
+  useNavigate,
+} from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -25,15 +30,18 @@ export const Route = createFileRoute('/register')({
   component: RegisterPage,
 })
 
-type Field = 'name' | 'email' | 'password' | 'confirmPassword'
+type Field = 'name' | 'email' | 'password' | 'confirmPassword' | 'inviteToken'
 
 function RegisterPage() {
   const providers = Route.useLoaderData()
+  const navigate = useNavigate()
+  const gate = providers.registerGate
   const [values, setValues] = useState<Record<Field, string>>({
     name: '',
     email: '',
     password: '',
     confirmPassword: '',
+    inviteToken: '',
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [pending, setPending] = useState(false)
@@ -50,16 +58,31 @@ function RegisterPage() {
       setErrors(fieldErrors)
       return
     }
+    if (gate.enabled && !values.inviteToken.trim()) {
+      setErrors({ inviteToken: 'An invite token is required to register' })
+      return
+    }
     setErrors({})
     setPending(true)
-    const { error } = await authClient.signUp.email({
-      name: parsed.data.name,
-      email: parsed.data.email,
-      password: parsed.data.password,
-    })
+    const { error } = await authClient.signUp.email(
+      {
+        name: parsed.data.name,
+        email: parsed.data.email,
+        password: parsed.data.password,
+      },
+      gate.enabled
+        ? { headers: { [gate.headerName]: values.inviteToken.trim() } }
+        : undefined,
+    )
     setPending(false)
     if (error) {
       toast.error(error.message ?? 'Registration failed')
+      return
+    }
+    // Custom strategy auto-creates a session (no email verification);
+    // Better Auth requires email verification first.
+    if (providers.strategy === 'custom') {
+      navigate({ to: '/' })
       return
     }
     setDone(true)
@@ -106,6 +129,14 @@ function RegisterPage() {
       autoComplete: 'new-password',
     },
   ]
+  if (gate.enabled) {
+    fields.push({
+      name: 'inviteToken',
+      label: 'Invite token',
+      type: 'text',
+      autoComplete: 'off',
+    })
+  }
 
   return (
     <div className="bg-muted/30 flex min-h-screen items-center justify-center p-4">
