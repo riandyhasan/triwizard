@@ -1,0 +1,11 @@
+allowBuilds:
+  unrs-resolver: true
+  esbuild: true
+  lightningcss: true
+  '@prisma/client': false
+  better-sqlite3: false
+
+# better-auth@1.6.11 pins better-call@1.3.5 (it exports kAPIErrorHeaderSymbol),
+# but a stray transitive drags in better-call@1.1.8 which lacks it. Force 1.3.5.
+overrides:
+  better-call: 1.3.5

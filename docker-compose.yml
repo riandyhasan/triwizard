@@ -1,0 +1,38 @@
+# Local dev infrastructure. The `docker compose` v2 plugin is not installed
+# on this machine, so `scripts/db.sh up` uses plain `docker run` instead.
+# This file is kept for parity with the spec (doc §8.2) and for machines
+# that do have compose.
+services:
+  db:
+    image: postgres:16
+    container_name: jat-db
+    environment:
+      POSTGRES_USER: jat
+      POSTGRES_PASSWORD: jat
+      POSTGRES_DB: jat
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jat -d jat"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio
+    container_name: jat-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio12345
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+
+volumes:
+  pgdata:
+  miniodata:
