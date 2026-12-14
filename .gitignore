@@ -19,4 +19,5 @@ uploads/
 *.log
 coverage/
 .pgdata/
-.claude/
+.claude/*
+!.claude/skills/

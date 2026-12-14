@@ -30,21 +30,26 @@ pnpm dev                     # http://localhost:3000
 
 ## Scripts
 
-| Command | Purpose |
-|---|---|
-| `pnpm dev` / `pnpm build` / `pnpm start` | dev server / prod build / run build |
-| `pnpm typecheck` | `tsc --noEmit` |
-| `pnpm db:generate` / `db:migrate` / `db:studio` | Drizzle migrations / studio |
-| `pnpm auth:generate` | regenerate `src/db/auth-schema.ts` from `src/lib/auth.ts` |
-| `pnpm tsx scripts/verify-phaseN.ts` | data-layer integration tests (1–6) |
+| Command                                         | Purpose                                                   |
+| ----------------------------------------------- | --------------------------------------------------------- |
+| `pnpm dev` / `pnpm build` / `pnpm start`        | dev server / prod build / run build                       |
+| `pnpm typecheck`                                | `tsc --noEmit`                                            |
+| `pnpm db:generate` / `db:migrate` / `db:studio` | Drizzle migrations / studio                               |
+| `pnpm auth:generate`                            | regenerate `src/db/auth-schema.ts` from `src/lib/auth.ts` |
+| `pnpm test`                                     | Vitest (unit + DB integration; see `.claude/skills/test`) |
+| `pnpm tsx scripts/verify-auth.ts`               | auth strategy + register-gate integration check (DB up)   |
 
-## Tests / CI
+## Docs, tests & CI
 
-`scripts/verify-phase{1..6}.ts` are real integration tests against Postgres
-(CRUD + scoping, Sankey/summary aggregation, board query, analytics
-aggregation, storage/quota, GDPR export + deletion cascade).
-`.github/workflows/ci.yml` spins up a Postgres 16 service and runs migrate →
-typecheck → build → all six verifiers on every push/PR.
+- **Product docs:** [`GLOSSARY.md`](GLOSSARY.md) (domain language),
+  [`docs/requirements.md`](docs/requirements.md) (FR/NFR with status) and
+  [`docs/specs/`](docs/specs) (behavior per area, with known gaps). They describe the
+  code as built and supersede the v1 `.docx`.
+- **Dev skills** for Claude Code live in [`.claude/skills/`](.claude/skills):
+  `develop`, `test` (red-green, Vitest), `verify` (gates before "done").
+- **Tests:** `pnpm test` (Vitest, `vitest.config.ts`) and `scripts/verify-auth.ts`.
+- **CI** (`.github/workflows/ci.yml`): Postgres 16 service → migrate →
+  typecheck → build. Tests and lint are not CI gates yet.
 
 ## Deployment
 
@@ -70,5 +75,6 @@ src/server/functions auth-scoped server functions (RPCs)
 src/db/              Drizzle schema (app-schema + generated auth-schema) + migrations
 src/lib/             auth, validators, pipeline constants, storage, search schemas
 src/components/      ui (shadcn), layout, sankey, kanban, charts, documents
-scripts/             db.sh + verify-phaseN.ts integration tests
+scripts/             db.sh + verify-auth.ts
+docs/                requirements.md, specs/ (as-built)
 ```
