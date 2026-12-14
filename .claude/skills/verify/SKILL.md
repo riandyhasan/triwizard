@@ -11,7 +11,8 @@ description: Verify Triwizard work before claiming it is done, fixed, passing, o
 
 | #   | Gate                 | Command                                                                                                                            | Green when                                                                                                                      |
 | --- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 0   | Services             | `bash scripts/db.sh status` (or `up`) + `pnpm db:migrate`                                                                          | Postgres healthy, migrate exits 0                                                                                               |
+| 0   | Fresh base           | `git fetch origin && git merge-base --is-ancestor origin/master HEAD`                                                              | exit 0 (branch contains latest `master`); otherwise `git rebase origin/master`, then restart from gate 1                        |
+| 0b  | Services             | `bash scripts/db.sh status` (or `up`) + `pnpm db:migrate`                                                                          | Postgres healthy, migrate exits 0                                                                                               |
 | 1   | Types                | `pnpm typecheck`                                                                                                                   | exit 0, no output                                                                                                               |
 | 2   | Tests                | `pnpm test`                                                                                                                        | exit 0; report the "Tests N passed" line                                                                                        |
 | 3   | Auth integration     | `pnpm tsx scripts/verify-auth.ts`                                                                                                  | every check ✓; run when auth, register gate, session or `user`/`account` tables changed (otherwise mark it skipped and say why) |
@@ -22,7 +23,8 @@ description: Verify Triwizard work before claiming it is done, fixed, passing, o
 
 Also check before reporting:
 
-- **Spec in sync:** if behavior changed, `docs/specs/*` and `docs/requirements.md` statuses say so; new terms are in `GLOSSARY.md`.
+- **Spec in sync:** if behavior changed, `docs/specs/*` and `docs/requirements.md` statuses say so; new terms are in `GLOSSARY.md`. For a planned spec, every requirement this work shipped is flipped from ❌ to ✅/⚠️, and nothing still described as "proposed" is actually built.
+- **TDD evidence:** every new behavior has a test, and you saw it fail before it passed (the red line is quoted in your notes). Code with no test that was ever red is not done.
 - **Schema:** if `src/db/app-schema.ts` changed, a new migration in `src/db/migrations/` is committed alongside it.
 
 ## Report
