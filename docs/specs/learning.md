@@ -1,0 +1,144 @@
+# Spec — Learning (Roadmaps, Topics, Materials)
+
+> **Status: planned. Nothing here is built yet.** Every `FR-LRN-*` row in
+> [`requirements.md`](../requirements.md) is ❌. When a part ships, rewrite
+> that part of this spec as built (names, codes, deviations) and flip its row.
+> Decisions: [ADR-0001](../adr/0001-original-roadmap-templates-copied-per-user.md).
+> Template content: [`learning-templates.md`](learning-templates.md).
+
+Requirements: FR-LRN-1…14.
+Vocabulary: Roadmap, Roadmap Template, Topic, Subtopic, Topic Status, Roadmap
+Progress, Material, Material Kind, Topic Link (see [`GLOSSARY.md`](../../GLOSSARY.md)).
+
+## Model
+
+```
+User ─┬─< Roadmap ─< Topic ─┬─< Subtopic (a Topic, one level deep)
+      │                     └─< Material
+      └─< Topic Link >─ Application        (Topic ↔ Application, many-to-many)
+
+Roadmap Template (in code, no owner) ──Start──▶ Roadmap (User's copy)
+```
+
+## Data (proposed)
+
+All tables carry `user_id` (FK → `user`, `ON DELETE CASCADE`), so Account
+Deletion removes them like every other owned table. Every query is scoped by
+`user_id` behind `authMiddleware` (NFR-15).
+
+`roadmaps`: `title` (1–200), `description` (≤2,000, optional),
+`template_id` (nullable, e.g. `dsa`), `template_version` (nullable int),
+`sort_order`, timestamps.
+
+`topics`: `roadmap_id` (FK, cascade), `parent_topic_id` (nullable FK → `topics`,
+cascade), `title` (1–200), `description` (≤2,000, optional), `status`
+(`not_started | learning | done | skipped`, default `not_started`),
+`sort_order`, timestamps. A Topic with a parent cannot itself be a parent
+(depth ≤ 2), enforced in the server fn.
+
+`materials`: `topic_id` (FK, cascade), `kind` (`read | video | exercise | note`),
+`title` (1–200), `url` (≤2,048, `http:`/`https:` only), `body` (Note
+markdown, ≤20,000), `source` (≤100, optional, e.g. "LeetCode"), `meta`
+(≤100, optional, e.g. "Medium" or "45 min"), `is_done` (bool), `sort_order`,
+timestamps. Check: `kind = 'note'` ⇒ `body` set and `url` null; otherwise
+`url` set and `body` null.
+
+`topic_links`: `topic_id` (FK, cascade), `application_id` (FK, cascade),
+`created_at`; unique `(topic_id, application_id)`. The Topic and the
+Application must both belong to the session User. `NOT_FOUND` otherwise.
+
+Indexes: `roadmaps(user_id, sort_order)`, `topics(roadmap_id, parent_topic_id, sort_order)`,
+`materials(topic_id, sort_order)`, `topic_links(application_id)`, `topic_links(topic_id)`.
+
+## Rules
+
+| Rule                | Value                                                                                                                        |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Limits              | 50 Roadmaps / User, 200 Topics (incl. Subtopics) / Roadmap, 50 Materials / Topic → `LIMIT_REACHED`                           |
+| Depth               | Topic → Subtopic only; a Subtopic cannot have children → `INVALID_PARENT`                                                    |
+| URL                 | must parse as `http(s)` URL; `javascript:`, `data:` etc. → `INVALID_URL`                                                     |
+| Note rendering      | markdown with raw HTML **disabled**; links get `rel="noopener noreferrer" target="_blank"` (no CSP yet, NFR-7)               |
+| External links      | open in a new tab with `rel="noopener noreferrer"`                                                                           |
+| Auto status         | ticking a Material done in a `not_started` Topic sets it to `learning`. Nothing else changes Topic Status automatically      |
+| Done is manual      | only the User sets `done`; ticking every Material does not                                                                   |
+| No regression       | unticking Materials never changes Topic Status                                                                               |
+| Roadmap Progress    | `done / (all Topics and Subtopics − skipped)`, as a %; 0 Topics (or all skipped) shows "—"                                   |
+| Stage independence  | Topic Status and Application Stage never change each other                                                                   |
+| Deletion            | Topic and Roadmap deletion is permanent (no Trash) and needs a confirm dialog; cascades to Subtopics, Materials, Topic Links |
+| Trashed Application | its Topic Links stay (Restore brings them back) but it is hidden from every Topic's "Needed for" list and Prep counts        |
+| Purged Application  | its Topic Links are deleted by FK cascade (once FR-APP-11 / Account Deletion removes the row)                                |
+| Terminal Stage      | Applications in a Terminal Stage can still be linked and still show their links                                              |
+
+## Roadmap Templates
+
+- Defined in code as typed, zod-validated data (e.g. `src/lib/roadmap-templates/{dsa,system-design,ai-engineering}.ts`),
+  each with `id`, `version` (int), `title`, `description`, `topics[]`
+  (with `subtopics[]` and `materials[]`). No DB table. Templates have no owner.
+- The content is defined in [`learning-templates.md`](learning-templates.md).
+  The code must match it. When it changes, bump `version`.
+- A unit test checks every Template: it is within the limits, each URL is
+  http(s), depth ≤ 2, and no Note Materials.
+- **Start** (`startRoadmapTemplate({templateId})`) copies the Template into one
+  new Roadmap, with its Topics and Materials, in **one transaction**. Statuses
+  start at `not_started` and `is_done=false`. It records `template_id` and
+  `template_version`.
+- Starting the same Template again is allowed. The title gets a suffix:
+  "DSA (2)", "DSA (3)" and so on, using the first free number among the User's
+  Roadmap titles.
+- Updating a Template never touches existing copies (ADR-0001).
+
+## Operations (server functions, all behind `authMiddleware`)
+
+| Fn                                  | Behavior                                                                                          | Errors                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `listRoadmapTemplates`              | id, title, description, Topic count, plus the User's copies of each (id, title)                   | —                                              |
+| `startRoadmapTemplate`              | see above; returns new Roadmap id                                                                 | `NOT_FOUND`, `LIMIT_REACHED`                   |
+| `getRoadmaps`                       | User's Roadmaps with Roadmap Progress and counts                                                  | —                                              |
+| `getRoadmap`                        | Roadmap + Topic tree + Materials + per-Topic linked Applications (non-trashed: id, company, role) | `NOT_FOUND`                                    |
+| `create/update/deleteRoadmap`       | CRUD                                                                                              | `NOT_FOUND`, `LIMIT_REACHED`                   |
+| `create/update/deleteTopic`         | CRUD incl. `parentTopicId`, `status`                                                              | `NOT_FOUND`, `INVALID_PARENT`, `LIMIT_REACHED` |
+| `reorderTopics`, `reorderMaterials` | set `sort_order` for siblings in one call; ids must be exactly the sibling set                    | `NOT_FOUND`, `INVALID_ORDER`                   |
+| `create/update/deleteMaterial`      | CRUD; kind-specific fields per the check above                                                    | `NOT_FOUND`, `INVALID_URL`, `LIMIT_REACHED`    |
+| `toggleMaterialDone`                | flip `is_done`; apply the auto status rule in the same transaction                                | `NOT_FOUND`                                    |
+| `linkTopic` / `unlinkTopic`         | `{topicId, applicationId}`; link is idempotent                                                    | `NOT_FOUND`                                    |
+| `getApplicationPrep`                | Topics linked to an Application, grouped by Roadmap, with status and "n/m Done"                   | `NOT_FOUND`                                    |
+| `searchTopics`                      | for the picker: title ILIKE across all of the User's Roadmaps, ≤50                                | —                                              |
+
+## UI
+
+- Sidebar entry **Learn** → `/learn`:
+  - **Your Roadmaps**: a card per Roadmap with title, progress bar and "n of m
+    Topics done", plus a "New Roadmap" button.
+  - **Templates**: a gallery of the three Templates. Each card has a "Start"
+    button and, if the User already has copies, "Started → open".
+- `/learn/$roadmapId`: an ordered, collapsible Topic list. Each Topic row has:
+  - a status chip you click to change it, and its Subtopics;
+  - its Materials, each with a kind icon (Read / Video / Exercise / Note), a
+    done checkbox, `source`/`meta`, and an external-link icon (Notes expand
+    inline instead);
+  - a "Needed for" list of linked Application chips (each opens the
+    Application) and an "Add to Application" picker (uses `getApplicationOptions`);
+  - reordering by drag, plus up/down buttons for keyboard users.
+- Application detail `/applications/$applicationId`: a **Prep** panel listing
+  linked Topics grouped by Roadmap, with status chips and "3/5 Done", and a
+  "Link Topic" picker (`searchTopics`).
+- Board, dashboard and analytics: unchanged.
+
+## Account integration
+
+- **Data Export** (FR-ACC-1) adds `roadmaps`, `topics`, `materials` and
+  `topicLinks` to the JSON.
+- **Account Deletion** (FR-ACC-2): FK cascade from `user` covers it. Nothing
+  is stored as a file.
+
+## Out of scope (for now)
+
+Graph or canvas view of a Roadmap · an ML-fundamentals Template · uploading
+files as Materials · sharing Roadmaps between Users · pushing Template updates
+to existing copies · Learning analytics on the dashboard · automatic URL health checks.
+
+## Open questions for build time
+
+- Preseeded Exercise links to LeetCode were not checked automatically (the
+  check was blocked). They are well-known free problems, but check them by hand
+  before the seed ships.
