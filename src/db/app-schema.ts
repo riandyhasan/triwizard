@@ -3,14 +3,17 @@
 import { relations, sql } from 'drizzle-orm'
 import {
   boolean,
+  check,
   index,
   integer,
   pgEnum,
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { user } from './auth-schema'
 
 /* ------------------------------- Enums --------------------------------- */
@@ -110,10 +113,7 @@ export const applications = pgTable(
       .on(t.userId, t.deletedAt)
       .where(sql`${t.deletedAt} IS NOT NULL`),
     index('apps_tags_gin_idx').using('gin', t.tags),
-    index('apps_company_trgm_idx').using(
-      'gin',
-      sql`${t.company} gin_trgm_ops`,
-    ),
+    index('apps_company_trgm_idx').using('gin', sql`${t.company} gin_trgm_ops`),
   ],
 )
 
@@ -170,6 +170,139 @@ export const documents = pgTable(
   (t) => [
     index('docs_user_idx').on(t.userId),
     index('docs_app_idx').on(t.applicationId),
+  ],
+)
+
+/* ------------------------------ Learning ------------------------------- */
+// Roadmap → Topic (→ Subtopic, one level) → Material, plus Topic Links to
+// Applications. Every table carries user_id so Account Deletion cascades and
+// every query can scope by owner without a join (docs/specs/learning.md).
+
+export const topicStatusEnum = pgEnum('topic_status', [
+  'not_started',
+  'learning',
+  'done',
+  'skipped',
+])
+
+export const materialKindEnum = pgEnum('material_kind', [
+  'read',
+  'video',
+  'exercise',
+  'note',
+])
+
+export const roadmaps = pgTable(
+  'roadmaps',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    description: text('description'),
+    templateId: text('template_id'),
+    templateVersion: integer('template_version'),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index('roadmaps_user_sort_idx').on(t.userId, t.sortOrder)],
+)
+
+export const topics = pgTable(
+  'topics',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    roadmapId: uuid('roadmap_id')
+      .notNull()
+      .references(() => roadmaps.id, { onDelete: 'cascade' }),
+    parentTopicId: uuid('parent_topic_id').references(
+      (): AnyPgColumn => topics.id,
+      { onDelete: 'cascade' },
+    ),
+    title: text('title').notNull(),
+    description: text('description'),
+    status: topicStatusEnum('status').notNull().default('not_started'),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('topics_roadmap_parent_sort_idx').on(
+      t.roadmapId,
+      t.parentTopicId,
+      t.sortOrder,
+    ),
+  ],
+)
+
+export const materials = pgTable(
+  'materials',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    topicId: uuid('topic_id')
+      .notNull()
+      .references(() => topics.id, { onDelete: 'cascade' }),
+    kind: materialKindEnum('kind').notNull(),
+    title: text('title').notNull(),
+    url: text('url'),
+    body: text('body'),
+    source: text('source'),
+    meta: text('meta'),
+    isDone: boolean('is_done').notNull().default(false),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('materials_topic_sort_idx').on(t.topicId, t.sortOrder),
+    check(
+      'materials_kind_fields_chk',
+      sql`(${t.kind} = 'note' AND ${t.body} IS NOT NULL AND ${t.url} IS NULL) OR (${t.kind} <> 'note' AND ${t.url} IS NOT NULL AND ${t.body} IS NULL)`,
+    ),
+  ],
+)
+
+export const topicLinks = pgTable(
+  'topic_links',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    topicId: uuid('topic_id')
+      .notNull()
+      .references(() => topics.id, { onDelete: 'cascade' }),
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => applications.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('topic_links_topic_app_uq').on(t.topicId, t.applicationId),
+    index('topic_links_app_idx').on(t.applicationId),
+    index('topic_links_topic_idx').on(t.topicId),
   ],
 )
 
