@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   createMaterialSchema,
   createRoadmapSchema,
+  roadmapProgress,
   updateTopicSchema,
 } from './learning'
 
@@ -55,5 +56,21 @@ describe('createMaterialSchema', () => {
       false,
     )
     expect(valid({ kind: 'pdf' })).toBe(false)
+  })
+})
+
+describe('roadmapProgress', () => {
+  it('4 Topics with 1 Done and 1 Skipped is 33%', () => {
+    expect(
+      roadmapProgress(['done', 'skipped', 'learning', 'not_started']),
+    ).toEqual({
+      done: 1,
+      counted: 3,
+      percent: 33,
+    })
+  })
+  it('0 Topics, or all Skipped, has no percentage (shown as —)', () => {
+    expect(roadmapProgress([]).percent).toBeNull()
+    expect(roadmapProgress(['skipped', 'skipped']).percent).toBeNull()
   })
 })

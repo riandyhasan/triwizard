@@ -1,8 +1,8 @@
 # Spec — Learning (Roadmaps, Topics, Materials)
 
 > **Status: partly built.** Built so far: the schema, Roadmap CRUD
-> (FR-LRN-1), Topics, Subtopics and Topic Status (FR-LRN-2, 3), and Materials with
-> the done toggle (FR-LRN-4, 5). Sections still marked _(planned)_ are not built yet. When a part
+> (FR-LRN-1), Topics, Subtopics and Topic Status (FR-LRN-2, 3), Materials with
+> the done toggle (FR-LRN-4, 5), and Roadmap Progress (FR-LRN-6). Sections still marked _(planned)_ are not built yet. When a part
 > ships, rewrite that part of this spec as built (names, codes, deviations)
 > and flip its row in [`requirements.md`](../requirements.md).
 > Decisions: [ADR-0001](../adr/0001-original-roadmap-templates-copied-per-user.md).
@@ -60,22 +60,22 @@ Indexes: `roadmaps(user_id, sort_order)`, `topics(roadmap_id, parent_topic_id, s
 
 ## Rules
 
-| Rule                | Value                                                                                                                               |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Limits              | 50 Roadmaps / User, 200 Topics (incl. Subtopics) / Roadmap, 50 Materials / Topic → `LIMIT_REACHED`                                  |
-| Depth               | Topic → Subtopic only; a Subtopic cannot have children → `INVALID_PARENT`                                                           |
-| URL                 | must parse as an absolute `http(s)` URL (`src/lib/learning.ts#isHttpUrl`); `javascript:`, `data:`, `ftp:`, non-URLs → `INVALID_URL` |
-| Note rendering      | markdown with raw HTML **disabled**; links get `rel="noopener noreferrer" target="_blank"` (no CSP yet, NFR-7)                      |
-| External links      | open in a new tab with `rel="noopener noreferrer"`                                                                                  |
-| Auto status         | ticking a Material done in a `not_started` Topic sets it to `learning`. Nothing else changes Topic Status automatically             |
-| Done is manual      | only the User sets `done`; ticking every Material does not                                                                          |
-| No regression       | unticking Materials never changes Topic Status                                                                                      |
-| Roadmap Progress    | `done / (all Topics and Subtopics − skipped)`, as a %; 0 Topics (or all skipped) shows "—"                                          |
-| Stage independence  | Topic Status and Application Stage never change each other                                                                          |
-| Deletion            | Topic and Roadmap deletion is permanent (no Trash) and needs a confirm dialog; cascades to Subtopics, Materials, Topic Links        |
-| Trashed Application | its Topic Links stay (Restore brings them back) but it is hidden from every Topic's "Needed for" list and Prep counts               |
-| Purged Application  | its Topic Links are deleted by FK cascade (once FR-APP-11 / Account Deletion removes the row)                                       |
-| Terminal Stage      | Applications in a Terminal Stage can still be linked and still show their links                                                     |
+| Rule                | Value                                                                                                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Limits              | 50 Roadmaps / User, 200 Topics (incl. Subtopics) / Roadmap, 50 Materials / Topic → `LIMIT_REACHED`                                                                    |
+| Depth               | Topic → Subtopic only; a Subtopic cannot have children → `INVALID_PARENT`                                                                                             |
+| URL                 | must parse as an absolute `http(s)` URL (`src/lib/learning.ts#isHttpUrl`); `javascript:`, `data:`, `ftp:`, non-URLs → `INVALID_URL`                                   |
+| Note rendering      | markdown with raw HTML **disabled**; links get `rel="noopener noreferrer" target="_blank"` (no CSP yet, NFR-7)                                                        |
+| External links      | open in a new tab with `rel="noopener noreferrer"`                                                                                                                    |
+| Auto status         | ticking a Material done in a `not_started` Topic sets it to `learning`. Nothing else changes Topic Status automatically                                               |
+| Done is manual      | only the User sets `done`; ticking every Material does not                                                                                                            |
+| No regression       | unticking Materials never changes Topic Status                                                                                                                        |
+| Roadmap Progress    | `src/lib/learning.ts#roadmapProgress`: `done / (all Topics and Subtopics − skipped)`, rounded to a whole %; 0 Topics (or all skipped) → `percent: null`, shown as "—" |
+| Stage independence  | Topic Status and Application Stage never change each other                                                                                                            |
+| Deletion            | Topic and Roadmap deletion is permanent (no Trash) and needs a confirm dialog; cascades to Subtopics, Materials, Topic Links                                          |
+| Trashed Application | its Topic Links stay (Restore brings them back) but it is hidden from every Topic's "Needed for" list and Prep counts                                                 |
+| Purged Application  | its Topic Links are deleted by FK cascade (once FR-APP-11 / Account Deletion removes the row)                                                                         |
+| Terminal Stage      | Applications in a Terminal Stage can still be linked and still show their links                                                                                       |
 
 ## Roadmap Templates
 
@@ -107,8 +107,8 @@ tests in `tests/integration/` exercise the services. Input schemas are in
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | `listRoadmapTemplates`         | id, title, description, Topic count, plus the User's copies of each (id, title)                                                                                                                                                                                                  | —                                                               |
 | `startRoadmapTemplate`         | see above; returns new Roadmap id                                                                                                                                                                                                                                                | `NOT_FOUND`, `LIMIT_REACHED`                                    |
-| `getRoadmaps`                  | User's Roadmaps with Roadmap Progress and counts                                                                                                                                                                                                                                 | —                                                               |
-| `getRoadmap`                   | Roadmap + Topic tree (`topics[].subtopics[]`, by `sort_order`), each Topic and Subtopic with its `materials[]`. _(planned: per-Topic linked Applications, non-trashed: id, company, role)_                                                                                       | `NOT_FOUND`                                                     |
+| `getRoadmaps`                  | the User's Roadmaps in `sort_order`, each with `progress: {done, counted, percent}`                                                                                                                                                                                              | —                                                               |
+| `getRoadmap`                   | Roadmap + `progress` + Topic tree (`topics[].subtopics[]`, by `sort_order`), each Topic and Subtopic with its `materials[]`. _(planned: per-Topic linked Applications, non-trashed: id, company, role)_                                                                          | `NOT_FOUND`                                                     |
 | `create/update/deleteRoadmap`  | CRUD. Title 1–200 (trimmed), description ≤2,000. A new Roadmap goes last (`max(sort_order)+1`). The limit check holds a lock on the `user` row                                                                                                                                   | `NOT_FOUND`, `LIMIT_REACHED`                                    |
 | `reorderRoadmaps`              | `{ids}` must be exactly the User's Roadmaps; sets `sort_order` in one transaction (added for FR-LRN-1's "reorder")                                                                                                                                                               | `INVALID_ORDER`                                                 |
 | `create/update/deleteTopic`    | CRUD incl. `parentTopicId`, `status`. The parent must be a top-level Topic in the same Roadmap and owned by the User, else `INVALID_PARENT`. A new Topic goes last among its siblings. Delete is permanent and cascades                                                          | `NOT_FOUND`, `INVALID_PARENT`, `LIMIT_REACHED`                  |

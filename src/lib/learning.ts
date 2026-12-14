@@ -89,3 +89,11 @@ export const reorderMaterialsSchema = z.object({
   topicId: z.uuid(),
   ids: z.array(z.uuid()).max(50),
 })
+
+/** Roadmap Progress: Done ÷ (all Topics and Subtopics − Skipped), as a %. */
+export function roadmapProgress(statuses: TopicStatus[]) {
+  const done = statuses.filter((s) => s === 'done').length
+  const counted = statuses.filter((s) => s !== 'skipped').length
+  const percent = counted === 0 ? null : Math.round((done / counted) * 100)
+  return { done, counted, percent }
+}

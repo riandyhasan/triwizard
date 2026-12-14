@@ -2,10 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   createRoadmap,
   deleteRoadmap,
+  getRoadmap,
   listRoadmaps,
   reorderRoadmaps,
   updateRoadmap,
 } from '#/server/services/roadmaps'
+import { createTopic, updateTopic } from '#/server/services/topics'
 import { createTestUser, deleteTestUser, errorCode } from './helpers'
 
 let userId: string
@@ -103,5 +105,37 @@ describe('Roadmaps', () => {
     await reorderRoadmaps(u, { ids: [b.id, a.id] })
     await createRoadmap(u, { title: 'C' })
     expect((await listRoadmaps(u)).map((r) => r.title)).toEqual(['B', 'A', 'C'])
+  })
+  it('lists each Roadmap with its Progress, counting Subtopics', async () => {
+    const u = await freshUser()
+    const { id: roadmapId } = await createRoadmap(u, { title: 'DSA' })
+    const a = await createTopic(u, { roadmapId, title: 'A' })
+    const a1 = await createTopic(u, {
+      roadmapId,
+      parentTopicId: a.id,
+      title: 'A1',
+    })
+    const b = await createTopic(u, { roadmapId, title: 'B' })
+    await createTopic(u, { roadmapId, title: 'C' })
+    await updateTopic(u, { id: a1.id, status: 'done' })
+    await updateTopic(u, { id: b.id, status: 'skipped' })
+    await createRoadmap(u, { title: 'Empty' })
+    const list = await listRoadmaps(u)
+    expect(list.map((r) => [r.title, r.progress])).toEqual([
+      ['DSA', { done: 1, counted: 3, percent: 33 }],
+      ['Empty', { done: 0, counted: 0, percent: null }],
+    ])
+  })
+  it('getRoadmap returns its Progress', async () => {
+    const u = await freshUser()
+    const { id: roadmapId } = await createRoadmap(u, { title: 'SD' })
+    const a = await createTopic(u, { roadmapId, title: 'A' })
+    await createTopic(u, { roadmapId, title: 'B' })
+    await updateTopic(u, { id: a.id, status: 'done' })
+    expect((await getRoadmap(u, { id: roadmapId })).progress).toEqual({
+      done: 1,
+      counted: 2,
+      percent: 50,
+    })
   })
 })

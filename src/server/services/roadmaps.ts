@@ -3,7 +3,7 @@
 import { and, asc, count, eq, inArray, max } from 'drizzle-orm'
 import { db } from '#/db'
 import { materials, roadmaps, topics } from '#/db/schema'
-import { LEARNING_LIMITS } from '#/lib/learning'
+import { LEARNING_LIMITS, roadmapProgress } from '#/lib/learning'
 import { lockUser } from './locks'
 import { assertExactSet } from './order'
 
@@ -32,11 +32,21 @@ export async function createRoadmap(
 }
 
 export async function listRoadmaps(userId: string) {
-  return db
+  const rows = await db
     .select()
     .from(roadmaps)
     .where(eq(roadmaps.userId, userId))
     .orderBy(asc(roadmaps.sortOrder), asc(roadmaps.createdAt))
+  const statuses = await db
+    .select({ roadmapId: topics.roadmapId, status: topics.status })
+    .from(topics)
+    .where(eq(topics.userId, userId))
+  return rows.map((r) => ({
+    ...r,
+    progress: roadmapProgress(
+      statuses.filter((t) => t.roadmapId === r.id).map((t) => t.status),
+    ),
+  }))
 }
 
 export async function updateRoadmap(
@@ -124,5 +134,9 @@ export async function getRoadmap(userId: string, input: { id: string }) {
           materials: mats.filter((m) => m.topicId === s.id),
         })),
     }))
-  return { ...roadmap, topics: tree }
+  return {
+    ...roadmap,
+    progress: roadmapProgress(rows.map((t) => t.status)),
+    topics: tree,
+  }
 }
