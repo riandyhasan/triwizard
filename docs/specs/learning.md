@@ -1,14 +1,10 @@
 # Spec — Learning (Roadmaps, Topics, Materials)
 
-> **Status: partly built.** Built so far: the schema, Roadmap CRUD
-> (FR-LRN-1), Topics, Subtopics and Topic Status (FR-LRN-2, 3), Materials with
-> the done toggle (FR-LRN-4, 5), Roadmap Progress (FR-LRN-6), Templates with Start
-> (FR-LRN-7 server side, FR-LRN-8), and Topic Links, Prep and Needed for
-> (FR-LRN-9–11 server side), and
-> Data Export / Account Deletion (FR-LRN-13). Sections still marked _(planned)_ are not built yet. When a part
-> ships, rewrite that part of this spec as built (names, codes, deviations)
-> and flip its row in [`requirements.md`](../requirements.md).
-> Decisions: [ADR-0001](../adr/0001-original-roadmap-templates-copied-per-user.md).
+> **Status: built** (branch `feat/learning-roadmaps`). Every part below
+> describes the code. The UI was checked over HTTP but has not yet had a
+> browser smoke test, so its rows in [`requirements.md`](../requirements.md)
+> are ⚠️ until it does. Decisions:
+> [ADR-0001](../adr/0001-original-roadmap-templates-copied-per-user.md).
 > Template content: [`learning-templates.md`](learning-templates.md).
 
 Requirements: FR-LRN-1…14.
@@ -136,23 +132,62 @@ tests in `tests/integration/` exercise the services. Input schemas are in
 
 ## UI
 
-- Sidebar entry **Learn** → `/learn`:
+- Sidebar entry **Learn** (`GraduationCap` icon) → `/learn`
+  (`src/routes/_authed/learn/index.tsx`):
   - **Your Roadmaps**: a card per Roadmap with title, progress bar and "n of m
-    Topics done", plus a "New Roadmap" button.
-  - **Templates**: a gallery of the three Templates. Each card has a "Start"
-    button and, if the User already has copies, "Started → open".
-- `/learn/$roadmapId`: an ordered, collapsible Topic list. Each Topic row has:
-  - a status chip you click to change it, and its Subtopics;
-  - its Materials, each with a kind icon (Read / Video / Exercise / Note), a
-    done checkbox, `source`/`meta`, and an external-link icon (Notes expand
-    inline instead);
-  - a "Needed for" list of linked Application chips (each opens the
-    Application) and an "Add to Application" picker (uses `getApplicationOptions`);
-  - reordering by drag, plus up/down buttons for keyboard users.
-- Application detail `/applications/$applicationId`: a **Prep** panel listing
-  linked Topics grouped by Roadmap, with status chips and "3/5 Done", and a
-  "Link Topic" picker (`searchTopics`).
+    Topics done · p%" ("—" when nothing counts), reorderable, plus a "New
+    Roadmap" button that creates the Roadmap and opens it.
+  - **Templates**: a gallery of the three Templates with Topic count. "Start"
+    copies the Template and opens the copy. When the User has copies, the
+    button reads "Start again" and each copy gets a "Started → open" link.
+- `/learn/$roadmapId` (`$roadmapId.tsx`): title (rename), delete with a
+  confirm dialog, description, progress bar, and an ordered list of collapsible
+  Topics (`components/learning/topic-item.tsx`). Each Topic row has:
+  - a status chip you click to change it (`topic-status-chip.tsx`), rename, and
+    delete with a confirm dialog;
+  - "Needed for": linked Application chips (each opens the Application, × to
+    unlink) and an "Add to Application" picker fed by `getApplicationOptions`
+    (non-trashed Applications) (`needed-for.tsx`);
+  - its Materials (`material-item.tsx`), each with a kind icon (Read / Video /
+    Exercise / Note), a done checkbox, `source · meta`, and an external link
+    opening in a new tab with `rel="noopener noreferrer"`. Notes expand inline
+    and render through `NoteMarkdown`;
+  - its Subtopics, rendered the same way one level down, and "+ Material" /
+    "+ Subtopic" forms (`add-material-form.tsx` checks http(s) URLs before
+    submitting);
+  - reordering of Roadmaps, Topics, Subtopics and Materials by drag
+    (`@dnd-kit`, pointer or keyboard on the grip handle) or up/down buttons
+    (`sortable-list.tsx`). Reordering stays within one level: a Topic can't be
+    dragged into another parent.
+- Note rendering (`components/learning/note-markdown.tsx`, `react-markdown`):
+  raw HTML is shown as text, never rendered. Only http(s) links become `<a>`
+  (`target="_blank" rel="noopener noreferrer"`); any other link is plain text.
+- Application detail `/applications/$applicationId`: a **Prep** card
+  (`prep-panel.tsx`) listing linked Topics grouped by Roadmap (each Roadmap
+  links to it), with status chips, "n/m Done" and × to unlink, plus a "Link
+  Topic" picker that searches the User's Topics (`searchTopics`, 250 ms
+  debounce).
+- Queries and mutations: `src/queries/learning.ts`. All keys sit under
+  `['learning', …]` (`src/lib/query-keys.ts`), and every mutation invalidates
+  that prefix. Domain error codes become toasts.
 - Board, dashboard and analytics: unchanged.
+
+## Known gaps
+
+- **Browser smoke test pending**: the UI was checked over HTTP only (pages
+  return 200 with the Topic tree, Needed for chips and Prep markup). Nobody has
+  clicked through it in a browser yet.
+- An unknown or foreign `/learn/$roadmapId` returns HTTP 500 during SSR and
+  then shows the "Roadmap not found" error component. This is the same pattern
+  as `/applications/$applicationId`.
+- Every Topic starts expanded, so a full Template (~100 rows) server-renders
+  to ~750 KB of unminified dev HTML, mostly inline icons. Collapsing Topics by
+  default would cut that.
+- Markdown images in Notes are rendered (with react-markdown's default URL
+  sanitising), so a Note can load a remote image. There is still no CSP
+  (NFR-7).
+- A Topic can't be moved to another parent or another Roadmap. Delete and
+  re-create it instead.
 
 ## Account integration
 

@@ -31,6 +31,7 @@ import { applicationQueryOptions } from '@/queries/applications'
 import { documentsQueryOptions } from '@/queries/documents'
 import { DocumentUpload } from '@/components/documents/document-upload'
 import { DocumentCard } from '@/components/documents/document-card'
+import { PrepPanel } from '@/components/learning/prep-panel'
 import {
   useToggleFavorite,
   useTransitionStage,
@@ -262,6 +263,15 @@ function ApplicationDetailPage() {
             <CardContent className="space-y-3">
               <DocumentUpload applicationId={app.id} />
               <ApplicationDocuments applicationId={app.id} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Prep</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <PrepPanel applicationId={app.id} />
             </CardContent>
           </Card>
         </div>
