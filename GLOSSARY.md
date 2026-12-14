@@ -113,11 +113,57 @@ The user's classification of a Document: Resume, Cover Letter, or Other.
 **Quota**
 The total size of all of a user's Documents that is allowed (500 MB).
 
+## Learning
+
+**Roadmap**
+A User's own learning track for one subject (e.g. DSA, System Design, AI
+Development): an ordered set of Topics. It is either created from scratch or
+**Started** from a Roadmap Template, after which it is the User's to edit.
+_Avoid:_ course, track, curriculum, path.
+
+**Roadmap Template**
+A ready-made Roadmap shipped with Triwizard. It belongs to no User and is never
+edited by one; Starting it gives the User their own copy. Later changes to a
+Template do not reach copies already made.
+_Avoid:_ preset, default roadmap.
+
+**Topic**
+One thing to learn inside a Roadmap (e.g. "Graphs", "Caching"), in a set
+order. A Topic may hold **Subtopics**, one level deep. A Topic has a
+**Topic Status**.
+_Avoid:_ lesson, node, skill, module.
+
+**Topic Status**
+Where the User stands on a Topic: Not started, Learning, Done, or Skipped.
+Skipped means deliberately not studied, not unfinished.
+
+**Roadmap Progress**
+The share of a Roadmap's Topics that are Done, with Skipped Topics left out of
+the count.
+
+**Material**
+One thing to study under a Topic, of a **Material Kind**. It can be marked
+done.
+_Avoid:_ resource, link, content.
+
+**Material Kind**
+What a Material is: **Read** (article, documentation, book chapter),
+**Video**, **Exercise** (a practice problem or lab), or **Note** (text the User
+writes themselves). Read, Video and Exercise point somewhere outside
+Triwizard; a Note does not.
+
+**Topic Link**
+A tie between a Topic and an Application, meaning "this Topic is prep for this
+Application". One Application can have many Topics and one Topic can serve
+many Applications.
+_Avoid:_ tag (Tags are a different thing).
+
 ## Identity & access
 
 **User**
-The person who owns the data. Every Application, Transition, Custom Stage and
-Document belongs to exactly one User, and no User can see another's data.
+The person who owns the data. Every Application, Transition, Custom Stage,
+Document, Roadmap (with its Topics and Materials) and Topic Link belongs to
+exactly one User, and no User can see another's data.
 
 **Auth Strategy**
 Which sign-in system the deployment runs: **Better Auth** (full-featured:
