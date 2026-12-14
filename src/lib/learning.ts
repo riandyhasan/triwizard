@@ -52,3 +52,40 @@ export const reorderTopicsSchema = z.object({
   parentTopicId: z.uuid().nullable(),
   ids: z.array(z.uuid()).max(200),
 })
+
+export const MATERIAL_KINDS = ['read', 'video', 'exercise', 'note'] as const
+export type MaterialKind = (typeof MATERIAL_KINDS)[number]
+
+/** True only for an absolute http: or https: URL (FR-LRN-12). */
+export function isHttpUrl(value: string): boolean {
+  try {
+    const u = new URL(value)
+    return u.protocol === 'http:' || u.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+// Field bounds only. Kind rules and the http(s) check live in the service so
+// they surface as INVALID_URL / INVALID_MATERIAL (services/materials.ts).
+const materialFields = {
+  title: titleSchema,
+  url: z.string().max(2048).nullable().optional(),
+  body: z.string().max(20000).nullable().optional(),
+  source: z.string().max(100).nullable().optional(),
+  meta: z.string().max(100).nullable().optional(),
+}
+export const createMaterialSchema = z.object({
+  topicId: z.uuid(),
+  kind: z.enum(MATERIAL_KINDS),
+  ...materialFields,
+})
+export const updateMaterialSchema = z.object({
+  id: z.uuid(),
+  ...materialFields,
+  title: titleSchema.optional(),
+})
+export const reorderMaterialsSchema = z.object({
+  topicId: z.uuid(),
+  ids: z.array(z.uuid()).max(50),
+})

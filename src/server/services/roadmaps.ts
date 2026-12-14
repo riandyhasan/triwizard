@@ -1,8 +1,8 @@
 // Roadmap service: plain (userId, input) functions behind the Learning server
 // fns, scoped by user_id (docs/specs/learning.md, FR-LRN-1).
-import { and, asc, count, eq, max } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, max } from 'drizzle-orm'
 import { db } from '#/db'
-import { roadmaps, topics } from '#/db/schema'
+import { materials, roadmaps, topics } from '#/db/schema'
 import { LEARNING_LIMITS } from '#/lib/learning'
 import { lockUser } from './locks'
 import { assertExactSet } from './order'
@@ -99,11 +99,30 @@ export async function getRoadmap(userId: string, input: { id: string }) {
     .from(topics)
     .where(and(eq(topics.roadmapId, input.id), eq(topics.userId, userId)))
     .orderBy(asc(topics.sortOrder), asc(topics.createdAt))
+  const mats = await db
+    .select()
+    .from(materials)
+    .where(
+      and(
+        eq(materials.userId, userId),
+        inArray(
+          materials.topicId,
+          rows.map((t) => t.id),
+        ),
+      ),
+    )
+    .orderBy(asc(materials.sortOrder), asc(materials.createdAt))
   const tree = rows
     .filter((t) => t.parentTopicId === null)
     .map((t) => ({
       ...t,
-      subtopics: rows.filter((s) => s.parentTopicId === t.id),
+      materials: mats.filter((m) => m.topicId === t.id),
+      subtopics: rows
+        .filter((s) => s.parentTopicId === t.id)
+        .map((s) => ({
+          ...s,
+          materials: mats.filter((m) => m.topicId === s.id),
+        })),
     }))
   return { ...roadmap, topics: tree }
 }

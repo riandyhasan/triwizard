@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createRoadmapSchema, updateTopicSchema } from './learning'
+import {
+  createMaterialSchema,
+  createRoadmapSchema,
+  updateTopicSchema,
+} from './learning'
 
 describe('createRoadmapSchema', () => {
   it('a Roadmap title must be 1–200 characters', () => {
@@ -30,5 +34,26 @@ describe('updateTopicSchema', () => {
     expect(
       updateTopicSchema.safeParse({ id, status: 'archived' }).success,
     ).toBe(false)
+  })
+})
+
+describe('createMaterialSchema', () => {
+  const topicId = '00000000-0000-4000-8000-000000000000'
+  const ok = { topicId, kind: 'read', title: 'T', url: 'https://a.dev' }
+  const valid = (patch: object) =>
+    createMaterialSchema.safeParse({ ...ok, ...patch }).success
+
+  it('Material field lengths follow the spec', () => {
+    expect(valid({})).toBe(true)
+    expect(valid({ url: `https://a.dev/${'x'.repeat(2048)}` })).toBe(false)
+    expect(valid({ source: 'x'.repeat(101) })).toBe(false)
+    expect(valid({ meta: 'x'.repeat(101) })).toBe(false)
+    expect(valid({ kind: 'note', url: null, body: 'x'.repeat(20000) })).toBe(
+      true,
+    )
+    expect(valid({ kind: 'note', url: null, body: 'x'.repeat(20001) })).toBe(
+      false,
+    )
+    expect(valid({ kind: 'pdf' })).toBe(false)
   })
 })

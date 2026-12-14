@@ -4,13 +4,17 @@ import { createServerFn } from '@tanstack/react-start'
 import { authMiddleware } from '@/server/middleware/auth'
 import { idParamSchema } from '@/lib/validators'
 import {
+  createMaterialSchema,
   createRoadmapSchema,
   createTopicSchema,
+  reorderMaterialsSchema,
   reorderSchema,
   reorderTopicsSchema,
+  updateMaterialSchema,
   updateRoadmapSchema,
   updateTopicSchema,
 } from '@/lib/learning'
+import * as materialsService from '@/server/services/materials'
 import * as roadmapsService from '@/server/services/roadmaps'
 import * as topicsService from '@/server/services/topics'
 
@@ -83,4 +87,41 @@ export const reorderTopics = createServerFn({ method: 'POST' })
   .inputValidator(reorderTopicsSchema)
   .handler(({ data, context }) =>
     topicsService.reorderTopics(context.userId, data),
+  )
+
+/* ------------------------------ Materials ------------------------------ */
+
+export const createMaterial = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
+  .inputValidator(createMaterialSchema)
+  .handler(({ data, context }) =>
+    materialsService.createMaterial(context.userId, data),
+  )
+
+export const updateMaterial = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
+  .inputValidator(updateMaterialSchema)
+  .handler(({ data, context }) =>
+    materialsService.updateMaterial(context.userId, data),
+  )
+
+export const deleteMaterial = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
+  .inputValidator(idParamSchema)
+  .handler(({ data, context }) =>
+    materialsService.deleteMaterial(context.userId, data),
+  )
+
+export const reorderMaterials = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
+  .inputValidator(reorderMaterialsSchema)
+  .handler(({ data, context }) =>
+    materialsService.reorderMaterials(context.userId, data),
+  )
+
+export const toggleMaterialDone = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
+  .inputValidator(idParamSchema)
+  .handler(({ data, context }) =>
+    materialsService.toggleMaterialDone(context.userId, data),
   )
