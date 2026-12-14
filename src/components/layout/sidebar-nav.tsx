@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import {
   BarChart3,
   FileText,
+  GraduationCap,
   KanbanSquare,
   LayoutDashboard,
   ListChecks,
@@ -15,6 +16,7 @@ const NAV = [
   { to: '/applications', label: 'Applications', icon: ListChecks },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/documents', label: 'Documents', icon: FileText },
+  { to: '/learn', label: 'Learn', icon: GraduationCap },
   { to: '/settings', label: 'Settings', icon: Settings },
 ] as const
 

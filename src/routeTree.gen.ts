@@ -18,9 +18,11 @@ import { Route as AuthedSettingsRouteImport } from './routes/_authed/settings'
 import { Route as AuthedDocumentsRouteImport } from './routes/_authed/documents'
 import { Route as AuthedBoardRouteImport } from './routes/_authed/board'
 import { Route as AuthedAnalyticsRouteImport } from './routes/_authed/analytics'
+import { Route as AuthedLearnIndexRouteImport } from './routes/_authed/learn/index'
 import { Route as AuthedApplicationsIndexRouteImport } from './routes/_authed/applications/index'
 import { Route as ApiDocumentsDocumentIdRouteImport } from './routes/api/documents/$documentId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as AuthedLearnRoadmapIdRouteImport } from './routes/_authed/learn/$roadmapId'
 import { Route as AuthedApplicationsApplicationIdRouteImport } from './routes/_authed/applications/$applicationId'
 
 const RegisterRoute = RegisterRouteImport.update({
@@ -67,6 +69,11 @@ const AuthedAnalyticsRoute = AuthedAnalyticsRouteImport.update({
   path: '/analytics',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedLearnIndexRoute = AuthedLearnIndexRouteImport.update({
+  id: '/learn/',
+  path: '/learn/',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedApplicationsIndexRoute = AuthedApplicationsIndexRouteImport.update({
   id: '/applications/',
   path: '/applications/',
@@ -81,6 +88,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthedLearnRoadmapIdRoute = AuthedLearnRoadmapIdRouteImport.update({
+  id: '/learn/$roadmapId',
+  path: '/learn/$roadmapId',
+  getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedApplicationsApplicationIdRoute =
   AuthedApplicationsApplicationIdRouteImport.update({
@@ -99,9 +111,11 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthedSettingsRoute
   '/api/health': typeof ApiHealthRoute
   '/applications/$applicationId': typeof AuthedApplicationsApplicationIdRoute
+  '/learn/$roadmapId': typeof AuthedLearnRoadmapIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/documents/$documentId': typeof ApiDocumentsDocumentIdRoute
   '/applications/': typeof AuthedApplicationsIndexRoute
+  '/learn/': typeof AuthedLearnIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -113,9 +127,11 @@ export interface FileRoutesByTo {
   '/api/health': typeof ApiHealthRoute
   '/': typeof AuthedIndexRoute
   '/applications/$applicationId': typeof AuthedApplicationsApplicationIdRoute
+  '/learn/$roadmapId': typeof AuthedLearnRoadmapIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/documents/$documentId': typeof ApiDocumentsDocumentIdRoute
   '/applications': typeof AuthedApplicationsIndexRoute
+  '/learn': typeof AuthedLearnIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -129,9 +145,11 @@ export interface FileRoutesById {
   '/api/health': typeof ApiHealthRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/applications/$applicationId': typeof AuthedApplicationsApplicationIdRoute
+  '/_authed/learn/$roadmapId': typeof AuthedLearnRoadmapIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/documents/$documentId': typeof ApiDocumentsDocumentIdRoute
   '/_authed/applications/': typeof AuthedApplicationsIndexRoute
+  '/_authed/learn/': typeof AuthedLearnIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -145,9 +163,11 @@ export interface FileRouteTypes {
     | '/settings'
     | '/api/health'
     | '/applications/$applicationId'
+    | '/learn/$roadmapId'
     | '/api/auth/$'
     | '/api/documents/$documentId'
     | '/applications/'
+    | '/learn/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -159,9 +179,11 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/'
     | '/applications/$applicationId'
+    | '/learn/$roadmapId'
     | '/api/auth/$'
     | '/api/documents/$documentId'
     | '/applications'
+    | '/learn'
   id:
     | '__root__'
     | '/_authed'
@@ -174,9 +196,11 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/_authed/'
     | '/_authed/applications/$applicationId'
+    | '/_authed/learn/$roadmapId'
     | '/api/auth/$'
     | '/api/documents/$documentId'
     | '/_authed/applications/'
+    | '/_authed/learn/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -253,6 +277,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedAnalyticsRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/learn/': {
+      id: '/_authed/learn/'
+      path: '/learn'
+      fullPath: '/learn/'
+      preLoaderRoute: typeof AuthedLearnIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/applications/': {
       id: '/_authed/applications/'
       path: '/applications'
@@ -274,6 +305,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authed/learn/$roadmapId': {
+      id: '/_authed/learn/$roadmapId'
+      path: '/learn/$roadmapId'
+      fullPath: '/learn/$roadmapId'
+      preLoaderRoute: typeof AuthedLearnRoadmapIdRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/applications/$applicationId': {
       id: '/_authed/applications/$applicationId'
       path: '/applications/$applicationId'
@@ -291,7 +329,9 @@ interface AuthedRouteChildren {
   AuthedSettingsRoute: typeof AuthedSettingsRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedApplicationsApplicationIdRoute: typeof AuthedApplicationsApplicationIdRoute
+  AuthedLearnRoadmapIdRoute: typeof AuthedLearnRoadmapIdRoute
   AuthedApplicationsIndexRoute: typeof AuthedApplicationsIndexRoute
+  AuthedLearnIndexRoute: typeof AuthedLearnIndexRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
@@ -301,7 +341,9 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedSettingsRoute: AuthedSettingsRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedApplicationsApplicationIdRoute: AuthedApplicationsApplicationIdRoute,
+  AuthedLearnRoadmapIdRoute: AuthedLearnRoadmapIdRoute,
   AuthedApplicationsIndexRoute: AuthedApplicationsIndexRoute,
+  AuthedLearnIndexRoute: AuthedLearnIndexRoute,
 }
 
 const AuthedRouteWithChildren =
