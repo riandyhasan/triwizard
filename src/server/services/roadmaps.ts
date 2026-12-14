@@ -2,7 +2,7 @@
 // fns, scoped by user_id (docs/specs/learning.md, FR-LRN-1).
 import { and, asc, count, eq, max } from 'drizzle-orm'
 import { db } from '#/db'
-import { roadmaps } from '#/db/schema'
+import { roadmaps, topics } from '#/db/schema'
 import { LEARNING_LIMITS } from '#/lib/learning'
 import { lockUser } from './locks'
 import { assertExactSet } from './order'
@@ -86,4 +86,24 @@ export async function reorderRoadmaps(
         .where(and(eq(roadmaps.id, id), eq(roadmaps.userId, userId)))
     }
   })
+}
+
+export async function getRoadmap(userId: string, input: { id: string }) {
+  const [roadmap] = await db
+    .select()
+    .from(roadmaps)
+    .where(and(eq(roadmaps.id, input.id), eq(roadmaps.userId, userId)))
+  if (!roadmap) throw new Error('NOT_FOUND')
+  const rows = await db
+    .select()
+    .from(topics)
+    .where(and(eq(topics.roadmapId, input.id), eq(topics.userId, userId)))
+    .orderBy(asc(topics.sortOrder), asc(topics.createdAt))
+  const tree = rows
+    .filter((t) => t.parentTopicId === null)
+    .map((t) => ({
+      ...t,
+      subtopics: rows.filter((s) => s.parentTopicId === t.id),
+    }))
+  return { ...roadmap, topics: tree }
 }

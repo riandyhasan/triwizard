@@ -1,7 +1,7 @@
 # Spec — Learning (Roadmaps, Topics, Materials)
 
-> **Status: partly built.** Built so far: the schema and Roadmap CRUD
-> (FR-LRN-1). Sections still marked _(planned)_ are not built yet. When a part
+> **Status: partly built.** Built so far: the schema, Roadmap CRUD
+> (FR-LRN-1), and Topics, Subtopics and Topic Status (FR-LRN-2, 3). Sections still marked _(planned)_ are not built yet. When a part
 > ships, rewrite that part of this spec as built (names, codes, deviations)
 > and flip its row in [`requirements.md`](../requirements.md).
 > Decisions: [ADR-0001](../adr/0001-original-roadmap-templates-copied-per-user.md).
@@ -38,7 +38,9 @@ Enums: `topic_status`, `material_kind`.
 cascade), `title` (1–200), `description` (≤2,000, optional), `status`
 (`not_started | learning | done | skipped`, default `not_started`),
 `sort_order`, timestamps. A Topic with a parent cannot itself be a parent
-(depth ≤ 2), enforced in the server fn.
+(depth ≤ 2), enforced in `services/topics.ts#createTopic`. `parent_topic_id` is
+set only when the Topic is created; a Topic can't be moved to a different
+parent.
 
 `materials`: `topic_id` (FK, cascade), `kind` (`read | video | exercise | note`),
 `title` (1–200), `url` (≤2,048, `http:`/`https:` only), `body` (Note
@@ -100,21 +102,22 @@ tests in `tests/integration/` exercise the services. Input schemas are in
 `src/lib/learning.ts`. A reorder checks the ids with
 `services/order.ts#assertExactSet`.
 
-| Fn                                  | Behavior                                                                                                                                       | Errors                                         |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `listRoadmapTemplates`              | id, title, description, Topic count, plus the User's copies of each (id, title)                                                                | —                                              |
-| `startRoadmapTemplate`              | see above; returns new Roadmap id                                                                                                              | `NOT_FOUND`, `LIMIT_REACHED`                   |
-| `getRoadmaps`                       | User's Roadmaps with Roadmap Progress and counts                                                                                               | —                                              |
-| `getRoadmap`                        | Roadmap + Topic tree + Materials + per-Topic linked Applications (non-trashed: id, company, role)                                              | `NOT_FOUND`                                    |
-| `create/update/deleteRoadmap`       | CRUD. Title 1–200 (trimmed), description ≤2,000. A new Roadmap goes last (`max(sort_order)+1`). The limit check holds a lock on the `user` row | `NOT_FOUND`, `LIMIT_REACHED`                   |
-| `reorderRoadmaps`                   | `{ids}` must be exactly the User's Roadmaps; sets `sort_order` in one transaction (added for FR-LRN-1's "reorder")                             | `INVALID_ORDER`                                |
-| `create/update/deleteTopic`         | CRUD incl. `parentTopicId`, `status`                                                                                                           | `NOT_FOUND`, `INVALID_PARENT`, `LIMIT_REACHED` |
-| `reorderTopics`, `reorderMaterials` | set `sort_order` for siblings in one call; ids must be exactly the sibling set                                                                 | `NOT_FOUND`, `INVALID_ORDER`                   |
-| `create/update/deleteMaterial`      | CRUD; kind-specific fields per the check above                                                                                                 | `NOT_FOUND`, `INVALID_URL`, `LIMIT_REACHED`    |
-| `toggleMaterialDone`                | flip `is_done`; apply the auto status rule in the same transaction                                                                             | `NOT_FOUND`                                    |
-| `linkTopic` / `unlinkTopic`         | `{topicId, applicationId}`; link is idempotent                                                                                                 | `NOT_FOUND`                                    |
-| `getApplicationPrep`                | Topics linked to an Application, grouped by Roadmap, with status and "n/m Done"                                                                | `NOT_FOUND`                                    |
-| `searchTopics`                      | for the picker: title ILIKE across all of the User's Roadmaps, ≤50                                                                             | —                                              |
+| Fn                             | Behavior                                                                                                                                                                                                                | Errors                                         |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `listRoadmapTemplates`         | id, title, description, Topic count, plus the User's copies of each (id, title)                                                                                                                                         | —                                              |
+| `startRoadmapTemplate`         | see above; returns new Roadmap id                                                                                                                                                                                       | `NOT_FOUND`, `LIMIT_REACHED`                   |
+| `getRoadmaps`                  | User's Roadmaps with Roadmap Progress and counts                                                                                                                                                                        | —                                              |
+| `getRoadmap`                   | Roadmap + Topic tree (`topics[].subtopics[]`, by `sort_order`). _(planned: Materials and per-Topic linked Applications, non-trashed: id, company, role)_                                                                | `NOT_FOUND`                                    |
+| `create/update/deleteRoadmap`  | CRUD. Title 1–200 (trimmed), description ≤2,000. A new Roadmap goes last (`max(sort_order)+1`). The limit check holds a lock on the `user` row                                                                          | `NOT_FOUND`, `LIMIT_REACHED`                   |
+| `reorderRoadmaps`              | `{ids}` must be exactly the User's Roadmaps; sets `sort_order` in one transaction (added for FR-LRN-1's "reorder")                                                                                                      | `INVALID_ORDER`                                |
+| `create/update/deleteTopic`    | CRUD incl. `parentTopicId`, `status`. The parent must be a top-level Topic in the same Roadmap and owned by the User, else `INVALID_PARENT`. A new Topic goes last among its siblings. Delete is permanent and cascades | `NOT_FOUND`, `INVALID_PARENT`, `LIMIT_REACHED` |
+| `reorderTopics`                | `{roadmapId, parentTopicId \| null, ids}`: the ids must be exactly the Topics at that level (top level or one Topic's Subtopics). Another User's Roadmap → `NOT_FOUND`                                                  | `NOT_FOUND`, `INVALID_ORDER`                   |
+| `reorderMaterials`             | _(planned)_ set `sort_order` for a Topic's Materials; ids must be exactly the sibling set                                                                                                                               | `NOT_FOUND`, `INVALID_ORDER`                   |
+| `create/update/deleteMaterial` | CRUD; kind-specific fields per the check above                                                                                                                                                                          | `NOT_FOUND`, `INVALID_URL`, `LIMIT_REACHED`    |
+| `toggleMaterialDone`           | flip `is_done`; apply the auto status rule in the same transaction                                                                                                                                                      | `NOT_FOUND`                                    |
+| `linkTopic` / `unlinkTopic`    | `{topicId, applicationId}`; link is idempotent                                                                                                                                                                          | `NOT_FOUND`                                    |
+| `getApplicationPrep`           | Topics linked to an Application, grouped by Roadmap, with status and "n/m Done"                                                                                                                                         | `NOT_FOUND`                                    |
+| `searchTopics`                 | for the picker: title ILIKE across all of the User's Roadmaps, ≤50                                                                                                                                                      | —                                              |
 
 ## UI
 

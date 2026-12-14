@@ -118,8 +118,8 @@ Status: ✅ built · ⚠️ partially built / deviates (see spec) · ❌ not bui
 | ID        | Requirement                                                                                                                    | Status |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------ | ------ |
 | FR-LRN-1  | Create, rename, reorder, delete a Roadmap (≤50 per User)                                                                       | ✅     |
-| FR-LRN-2  | Create, edit, reorder, delete Topics and one level of Subtopics (≤200 per Roadmap)                                             | ❌     |
-| FR-LRN-3  | Set Topic Status: Not started / Learning / Done / Skipped                                                                      | ❌     |
+| FR-LRN-2  | Create, edit, reorder, delete Topics and one level of Subtopics (≤200 per Roadmap)                                             | ✅     |
+| FR-LRN-3  | Set Topic Status: Not started / Learning / Done / Skipped                                                                      | ✅     |
 | FR-LRN-4  | Materials of Kind Read, Video, Exercise (http(s) URL) or Note (markdown, ≤20k chars), ≤50 per Topic, reorderable               | ❌     |
 | FR-LRN-5  | Mark a Material done; first done Material moves a Not started Topic to Learning; Done is only set by the User                  | ❌     |
 | FR-LRN-6  | Roadmap Progress = Done ÷ (Topics − Skipped)                                                                                   | ❌     |
