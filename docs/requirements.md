@@ -125,9 +125,9 @@ Status: ✅ built · ⚠️ partially built / deviates (see spec) · ❌ not bui
 | FR-LRN-6  | Roadmap Progress = Done ÷ (Topics − Skipped)                                                                                   | ✅     |
 | FR-LRN-7  | Roadmap Template gallery: DSA, System Design, AI Development (data + `listRoadmapTemplates` built; gallery UI pending)         | ⚠️     |
 | FR-LRN-8  | Start a Template → the User's own editable copy, in one transaction, recording template id + version; re-start allowed ("(2)") | ✅     |
-| FR-LRN-9  | Link / unlink a Topic and an Application (many-to-many), from either side                                                      | ❌     |
-| FR-LRN-10 | Application detail shows a Prep panel: linked Topics by Roadmap with status and "n/m Done"                                     | ❌     |
-| FR-LRN-11 | Topic shows "Needed for" Applications; trashed Applications hidden, links kept for Restore                                     | ❌     |
+| FR-LRN-9  | Link / unlink a Topic and an Application (many-to-many), from either side (server built; UI pending)                           | ⚠️     |
+| FR-LRN-10 | Application detail shows a Prep panel: linked Topics by Roadmap with status and "n/m Done" (server built; UI pending)          | ⚠️     |
+| FR-LRN-11 | Topic shows "Needed for" Applications; trashed Applications hidden, links kept for Restore (server built; UI pending)          | ⚠️     |
 | FR-LRN-12 | Notes render markdown without raw HTML; non-http(s) URLs refused; external links `noopener noreferrer`                         | ❌     |
 | FR-LRN-13 | Data Export includes Roadmaps, Topics, Materials, Topic Links; Account Deletion removes them                                   | ❌     |
 | FR-LRN-14 | Sidebar **Learn** entry: `/learn` (gallery + Roadmaps), `/learn/$roadmapId`                                                    | ❌     |

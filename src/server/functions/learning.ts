@@ -5,7 +5,10 @@ import { authMiddleware } from '@/server/middleware/auth'
 import { z } from 'zod'
 import { idParamSchema } from '@/lib/validators'
 import {
+  applicationPrepSchema,
   createMaterialSchema,
+  searchTopicsSchema,
+  topicLinkSchema,
   createRoadmapSchema,
   createTopicSchema,
   reorderMaterialsSchema,
@@ -17,6 +20,7 @@ import {
 } from '@/lib/learning'
 import * as materialsService from '@/server/services/materials'
 import * as templatesService from '@/server/services/roadmap-templates'
+import * as topicLinksService from '@/server/services/topic-links'
 import * as roadmapsService from '@/server/services/roadmaps'
 import * as topicsService from '@/server/services/topics'
 
@@ -141,4 +145,34 @@ export const startRoadmapTemplate = createServerFn({ method: 'POST' })
   .inputValidator(z.object({ templateId: z.string().min(1).max(50) }))
   .handler(({ data, context }) =>
     templatesService.startRoadmapTemplate(context.userId, data),
+  )
+
+/* ----------------------------- Topic Links ----------------------------- */
+
+export const linkTopic = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
+  .inputValidator(topicLinkSchema)
+  .handler(({ data, context }) =>
+    topicLinksService.linkTopic(context.userId, data),
+  )
+
+export const unlinkTopic = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
+  .inputValidator(topicLinkSchema)
+  .handler(({ data, context }) =>
+    topicLinksService.unlinkTopic(context.userId, data),
+  )
+
+export const getApplicationPrep = createServerFn({ method: 'GET' })
+  .middleware([authMiddleware])
+  .inputValidator(applicationPrepSchema)
+  .handler(({ data, context }) =>
+    topicLinksService.getApplicationPrep(context.userId, data),
+  )
+
+export const searchTopics = createServerFn({ method: 'GET' })
+  .middleware([authMiddleware])
+  .inputValidator(searchTopicsSchema)
+  .handler(({ data, context }) =>
+    topicLinksService.searchTopics(context.userId, data),
   )

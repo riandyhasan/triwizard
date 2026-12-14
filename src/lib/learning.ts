@@ -106,3 +106,10 @@ export function nextCopyTitle(base: string, existingTitles: string[]): string {
   while (taken.has(`${base} (${n})`)) n++
   return `${base} (${n})`
 }
+
+export const topicLinkSchema = z.object({
+  topicId: z.uuid(),
+  applicationId: z.uuid(),
+})
+export const applicationPrepSchema = z.object({ applicationId: z.uuid() })
+export const searchTopicsSchema = z.object({ query: z.string().max(200) })

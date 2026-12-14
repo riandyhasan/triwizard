@@ -1,8 +1,14 @@
 // Roadmap service: plain (userId, input) functions behind the Learning server
 // fns, scoped by user_id (docs/specs/learning.md, FR-LRN-1).
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '#/db'
-import { materials, roadmaps, topics } from '#/db/schema'
+import {
+  applications,
+  materials,
+  roadmaps,
+  topicLinks,
+  topics,
+} from '#/db/schema'
 import { LEARNING_LIMITS, roadmapProgress } from '#/lib/learning'
 import { lockUser } from './locks'
 import type { Tx } from './locks'
@@ -148,17 +154,39 @@ export async function getRoadmap(userId: string, input: { id: string }) {
       ),
     )
     .orderBy(asc(materials.sortOrder), asc(materials.createdAt))
+  const links = await db
+    .select({
+      topicId: topicLinks.topicId,
+      id: applications.id,
+      company: applications.company,
+      role: applications.role,
+    })
+    .from(topicLinks)
+    .innerJoin(applications, eq(applications.id, topicLinks.applicationId))
+    .where(
+      and(
+        eq(topicLinks.userId, userId),
+        inArray(
+          topicLinks.topicId,
+          rows.map((t) => t.id),
+        ),
+        // Trashed Applications are hidden; their links stay for Restore.
+        isNull(applications.deletedAt),
+      ),
+    )
+    .orderBy(asc(applications.company))
+  const withDetails = (t: (typeof rows)[number]) => ({
+    ...t,
+    materials: mats.filter((m) => m.topicId === t.id),
+    neededFor: links
+      .filter((l) => l.topicId === t.id)
+      .map(({ id, company, role }) => ({ id, company, role })),
+  })
   const tree = rows
     .filter((t) => t.parentTopicId === null)
     .map((t) => ({
-      ...t,
-      materials: mats.filter((m) => m.topicId === t.id),
-      subtopics: rows
-        .filter((s) => s.parentTopicId === t.id)
-        .map((s) => ({
-          ...s,
-          materials: mats.filter((m) => m.topicId === s.id),
-        })),
+      ...withDetails(t),
+      subtopics: rows.filter((s) => s.parentTopicId === t.id).map(withDetails),
     }))
   return {
     ...roadmap,
