@@ -4,7 +4,8 @@
 > (FR-LRN-1), Topics, Subtopics and Topic Status (FR-LRN-2, 3), Materials with
 > the done toggle (FR-LRN-4, 5), Roadmap Progress (FR-LRN-6), Templates with Start
 > (FR-LRN-7 server side, FR-LRN-8), and Topic Links, Prep and Needed for
-> (FR-LRN-9–11 server side). Sections still marked _(planned)_ are not built yet. When a part
+> (FR-LRN-9–11 server side), and
+> Data Export / Account Deletion (FR-LRN-13). Sections still marked _(planned)_ are not built yet. When a part
 > ships, rewrite that part of this spec as built (names, codes, deviations)
 > and flip its row in [`requirements.md`](../requirements.md).
 > Decisions: [ADR-0001](../adr/0001-original-roadmap-templates-copied-per-user.md).
@@ -156,7 +157,7 @@ tests in `tests/integration/` exercise the services. Input schemas are in
 ## Account integration
 
 - **Data Export** (FR-ACC-1) adds `roadmaps`, `topics`, `materials` and
-  `topicLinks` to the JSON.
+  `topicLinks` to the JSON (`services/account.ts#exportUserData`).
 - **Account Deletion** (FR-ACC-2): FK cascade from `user` covers it. Nothing
   is stored as a file.
 

@@ -129,7 +129,7 @@ Status: ✅ built · ⚠️ partially built / deviates (see spec) · ❌ not bui
 | FR-LRN-10 | Application detail shows a Prep panel: linked Topics by Roadmap with status and "n/m Done" (server built; UI pending)          | ⚠️     |
 | FR-LRN-11 | Topic shows "Needed for" Applications; trashed Applications hidden, links kept for Restore (server built; UI pending)          | ⚠️     |
 | FR-LRN-12 | Notes render markdown without raw HTML; non-http(s) URLs refused; external links `noopener noreferrer`                         | ❌     |
-| FR-LRN-13 | Data Export includes Roadmaps, Topics, Materials, Topic Links; Account Deletion removes them                                   | ❌     |
+| FR-LRN-13 | Data Export includes Roadmaps, Topics, Materials, Topic Links; Account Deletion removes them                                   | ✅     |
 | FR-LRN-14 | Sidebar **Learn** entry: `/learn` (gallery + Roadmaps), `/learn/$roadmapId`                                                    | ❌     |
 
 ### Account — [spec](specs/account.md)

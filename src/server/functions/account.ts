@@ -2,50 +2,15 @@
 import { createServerFn } from '@tanstack/react-start'
 import { eq } from 'drizzle-orm'
 import { db } from '@/db'
-import {
-  applications,
-  customStages,
-  documents,
-  stageTransitions,
-} from '@/db/app-schema'
+import { documents } from '@/db/app-schema'
 import { user } from '@/db/auth-schema'
 import { authMiddleware } from '@/server/middleware/auth'
 import { deleteObject } from '@/lib/storage'
+import * as accountService from '@/server/services/account'
 
 export const exportUserData = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])
-  .handler(async ({ context }) => {
-    const { userId } = context
-    const [me] = await db
-      .select()
-      .from(user)
-      .where(eq(user.id, userId))
-    const apps = await db
-      .select()
-      .from(applications)
-      .where(eq(applications.userId, userId))
-    const transitions = await db
-      .select()
-      .from(stageTransitions)
-      .where(eq(stageTransitions.userId, userId))
-    const docs = await db
-      .select()
-      .from(documents)
-      .where(eq(documents.userId, userId))
-    const stages = await db
-      .select()
-      .from(customStages)
-      .where(eq(customStages.userId, userId))
-
-    return {
-      exportedAt: new Date().toISOString(),
-      user: me ?? null,
-      applications: apps,
-      stageTransitions: transitions,
-      documents: docs, // metadata only; files via the download route
-      customStages: stages,
-    }
-  })
+  .handler(({ context }) => accountService.exportUserData(context.userId))
 
 export const deleteAccount = createServerFn({ method: 'POST' })
   .middleware([authMiddleware])
