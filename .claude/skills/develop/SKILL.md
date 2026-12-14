@@ -10,13 +10,19 @@ Commands live in `package.json`; env vars live in `.env.example`.
 
 ## Steps
 
-1. **Orient.** Read `GLOSSARY.md` and the spec for the area you're changing in `docs/specs/`. Use glossary terms in code, UI copy and commits. If the change alters behavior a spec describes, the spec edit is part of the change.
+0. **Start from the latest `master`.** Check `git status --short`. If it is not empty, stop and ask: never stash, reset or discard someone's work. Then run `git fetch origin && git switch master && git pull --ff-only && git switch -c feat/<area>-<short-slug>`. If you are resuming an existing feature branch instead, run `git fetch origin && git rebase origin/master` and resolve any conflicts before writing code.
+   _Done when_ `git merge-base --is-ancestor origin/master HEAD` exits 0 and the spec you are building (`docs/specs/<area>.md`) exists on this branch. If the spec is missing, stop: it hasn't reached `master` yet.
+1. **Orient.** Read `GLOSSARY.md`, the spec for the area in `docs/specs/`, and any ADR in `docs/adr/` that the spec links to. Use glossary terms in code, UI copy, test names and commits. If the change alters behavior a spec describes, the spec edit is part of the change.
    _Done when_ you can name the spec section(s) and requirement IDs (`FR-…`) you're touching.
-2. **Environment up.** `bash scripts/db.sh up` (Postgres on **5433**, MinIO on 9000), `.env` from `.env.example`, `pnpm db:migrate`, `pnpm dev` → http://localhost:3000.
+2. **Slice plan + seams.** Cut the spec into **vertical slices**. A slice is one requirement ID or one rules-table row, built end to end, thin enough to finish in a handful of TDD cycles. Order them so each builds on the last: schema and the first service function → the rest of the services → server fns and query hooks → UI. For each slice, write down the **seam** it is tested at (unit: a pure module's exports; integration: a service function `(userId, input)`) and the test list taken from the spec's rules. Show the plan and seams to the user once and get an OK before the first test. After that, work through it without asking again unless the spec turns out wrong.
+   _Done when_ the user has approved the slice list, and it is tracked as tasks.
+3. **Environment up.** `bash scripts/db.sh up` (Postgres on **5433**, MinIO on 9000), `.env` from `.env.example`, `pnpm db:migrate`, `pnpm dev` → http://localhost:3000.
    _Done when_ `curl -s localhost:3000/api/health` returns `"db":true`.
-3. **Red first.** Write the failing test before the code (see the `test` skill), then build in this order: schema → server function → query hook → route/component.
-   _Done when_ the new test goes from red to green.
-4. **Verify.** Run the `verify` skill. Your work is finished only when it reports every gate green.
+4. **TDD loop, one slice at a time** (see the `test` skill for the cycle rules). For each slice: red → green on each test in its list, one test at a time. Then `pnpm typecheck && pnpm test`. Then mark the slice done. Commit each green slice (`feat(<area>): <slice> (FR-…)`) **only if** the user authorized commits for this task; otherwise leave it staged and say so.
+   _Done when_ every slice's tests were seen red and then green, and the whole suite is green.
+5. **Docs as built.** The docs describe the system as built. When a requirement ships, flip its row in `docs/requirements.md` from ❌ to ✅ (or ⚠️ with a note). Rewrite the spec section from "proposed" to what was actually built: real names, error codes, deviations. Remove the "Status: planned" banner once nothing in the spec is planned. Move anything left unbuilt to **Known gaps**.
+   _Done when_ the spec and the requirements table match the code.
+6. **Verify.** Run the `verify` skill. Your work is finished only when it reports every gate green.
 
 ## House rules
 

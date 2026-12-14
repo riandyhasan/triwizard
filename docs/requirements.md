@@ -23,11 +23,14 @@ and which documents went where. Spreadsheets are static and offer no insight.
 4. Analytics on conversion, response, time in stage and outcomes.
 5. Keep resumes and cover letters, globally or attached to Applications.
 6. Keep personal data private: authentication plus strict per-User isolation.
+7. _(planned)_ Prepare for interviews: follow learning Roadmaps (DSA, System
+   Design, AI Development) and tie Topics to the Applications they are prep for.
 
 ## 3. Scope
 
 **In scope:** web app (dashboard + Sankey, Kanban, Application list/detail,
-analytics, documents, settings), authentication with two switchable Auth
+analytics, documents, settings), _(planned)_ learning Roadmaps with
+Topics and Materials linked to Applications, authentication with two switchable Auth
 Strategies, a gated registration, GDPR export/deletion, and container deployment to
 a single VM.
 
@@ -109,6 +112,25 @@ Status: ✅ built · ⚠️ partially built / deviates (see spec) · ❌ not bui
 | FR-DOC-5 | Download / preview only by the owning User                                         | ✅     |
 | FR-DOC-6 | Delete a Document; the Stored File is removed when no other Document uses it       | ✅     |
 | FR-DOC-7 | Storage backend switchable: local filesystem or S3-compatible                      | ✅     |
+
+### Learning — [spec](specs/learning.md) · [template content](specs/learning-templates.md) · planned
+
+| ID        | Requirement                                                                                                                    | Status |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| FR-LRN-1  | Create, rename, reorder, delete a Roadmap (≤50 per User)                                                                       | ❌     |
+| FR-LRN-2  | Create, edit, reorder, delete Topics and one level of Subtopics (≤200 per Roadmap)                                             | ❌     |
+| FR-LRN-3  | Set Topic Status: Not started / Learning / Done / Skipped                                                                      | ❌     |
+| FR-LRN-4  | Materials of Kind Read, Video, Exercise (http(s) URL) or Note (markdown, ≤20k chars), ≤50 per Topic, reorderable               | ❌     |
+| FR-LRN-5  | Mark a Material done; first done Material moves a Not started Topic to Learning; Done is only set by the User                  | ❌     |
+| FR-LRN-6  | Roadmap Progress = Done ÷ (Topics − Skipped)                                                                                   | ❌     |
+| FR-LRN-7  | Roadmap Template gallery: DSA, System Design, AI Development                                                                   | ❌     |
+| FR-LRN-8  | Start a Template → the User's own editable copy, in one transaction, recording template id + version; re-start allowed ("(2)") | ❌     |
+| FR-LRN-9  | Link / unlink a Topic and an Application (many-to-many), from either side                                                      | ❌     |
+| FR-LRN-10 | Application detail shows a Prep panel: linked Topics by Roadmap with status and "n/m Done"                                     | ❌     |
+| FR-LRN-11 | Topic shows "Needed for" Applications; trashed Applications hidden, links kept for Restore                                     | ❌     |
+| FR-LRN-12 | Notes render markdown without raw HTML; non-http(s) URLs refused; external links `noopener noreferrer`                         | ❌     |
+| FR-LRN-13 | Data Export includes Roadmaps, Topics, Materials, Topic Links; Account Deletion removes them                                   | ❌     |
+| FR-LRN-14 | Sidebar **Learn** entry: `/learn` (gallery + Roadmaps), `/learn/$roadmapId`                                                    | ❌     |
 
 ### Account — [spec](specs/account.md)
 
