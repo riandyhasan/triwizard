@@ -1,10 +1,10 @@
 # Project skills
 
-| Skill     | Use it to                                                        |
-| --------- | ---------------------------------------------------------------- |
-| `develop` | build or change features: setup, house rules, gotchas            |
-| `test`    | write/run tests: red-green-refactor, which layer, DB integration |
-| `verify`  | prove work is done: ordered gates + evidence report              |
+| Skill     | Use it to                                                                          |
+| --------- | ---------------------------------------------------------------------------------- |
+| `develop` | build features: fresh branch from master, slice plan, TDD per slice, docs as built |
+| `test`    | write/run tests: one-test red-green loop, test lists from specs, DB integration    |
+| `verify`  | prove work is done: fresh-base + ordered gates + evidence report                   |
 
 Product docs: `GLOSSARY.md`, `docs/requirements.md`, `docs/specs/`.
 
