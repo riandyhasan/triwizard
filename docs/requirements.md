@@ -123,8 +123,8 @@ Status: ✅ built · ⚠️ partially built / deviates (see spec) · ❌ not bui
 | FR-LRN-4  | Materials of Kind Read, Video, Exercise (http(s) URL) or Note (markdown, ≤20k chars), ≤50 per Topic, reorderable               | ✅     |
 | FR-LRN-5  | Mark a Material done; first done Material moves a Not started Topic to Learning; Done is only set by the User                  | ✅     |
 | FR-LRN-6  | Roadmap Progress = Done ÷ (Topics − Skipped)                                                                                   | ✅     |
-| FR-LRN-7  | Roadmap Template gallery: DSA, System Design, AI Development                                                                   | ❌     |
-| FR-LRN-8  | Start a Template → the User's own editable copy, in one transaction, recording template id + version; re-start allowed ("(2)") | ❌     |
+| FR-LRN-7  | Roadmap Template gallery: DSA, System Design, AI Development (data + `listRoadmapTemplates` built; gallery UI pending)         | ⚠️     |
+| FR-LRN-8  | Start a Template → the User's own editable copy, in one transaction, recording template id + version; re-start allowed ("(2)") | ✅     |
 | FR-LRN-9  | Link / unlink a Topic and an Application (many-to-many), from either side                                                      | ❌     |
 | FR-LRN-10 | Application detail shows a Prep panel: linked Topics by Roadmap with status and "n/m Done"                                     | ❌     |
 | FR-LRN-11 | Topic shows "Needed for" Applications; trashed Applications hidden, links kept for Restore                                     | ❌     |

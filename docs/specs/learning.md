@@ -2,7 +2,8 @@
 
 > **Status: partly built.** Built so far: the schema, Roadmap CRUD
 > (FR-LRN-1), Topics, Subtopics and Topic Status (FR-LRN-2, 3), Materials with
-> the done toggle (FR-LRN-4, 5), and Roadmap Progress (FR-LRN-6). Sections still marked _(planned)_ are not built yet. When a part
+> the done toggle (FR-LRN-4, 5), Roadmap Progress (FR-LRN-6), and Templates with Start
+> (FR-LRN-7 server side, FR-LRN-8). Sections still marked _(planned)_ are not built yet. When a part
 > ships, rewrite that part of this spec as built (names, codes, deviations)
 > and flip its row in [`requirements.md`](../requirements.md).
 > Decisions: [ADR-0001](../adr/0001-original-roadmap-templates-copied-per-user.md).
@@ -79,20 +80,31 @@ Indexes: `roadmaps(user_id, sort_order)`, `topics(roadmap_id, parent_topic_id, s
 
 ## Roadmap Templates
 
-- Defined in code as typed, zod-validated data (e.g. `src/lib/roadmap-templates/{dsa,system-design,ai-engineering}.ts`),
-  each with `id`, `version` (int), `title`, `description`, `topics[]`
-  (with `subtopics[]` and `materials[]`). No DB table. Templates have no owner.
+- Defined in code as typed, zod-validated data: `src/lib/roadmap-templates/{dsa,system-design,ai-engineering}.ts`,
+  listed in display order by `ROADMAP_TEMPLATES` (`index.ts`). Each has `id`,
+  `version` (int), `title`, `description`, `topics[]` (with `subtopics[]` and
+  `materials[]`). Materials carry `kind`, `title`, `url`, and optionally
+  `source` (`LeetCode`, `YouTube`, `GitHub`, from the host) and `meta` (the
+  LeetCode difficulty). No DB table. Templates have no owner.
 - The content is defined in [`learning-templates.md`](learning-templates.md).
   The code must match it. When it changes, bump `version`.
-- A unit test checks every Template: it is within the limits, each URL is
-  http(s), depth ≤ 2, and no Note Materials.
-- **Start** (`startRoadmapTemplate({templateId})`) copies the Template into one
-  new Roadmap, with its Topics and Materials, in **one transaction**. Statuses
-  start at `not_started` and `is_done=false`. It records `template_id` and
+- `templateSchema` (`src/lib/roadmap-templates/schema.ts`) is the check.
+  `templates.test.ts` runs it on every Template, and proves each rule with a
+  bad fixture: titles 1–200, http(s) URLs only, no Notes, depth ≤ 2 (a
+  Subtopic is a strict object with no `subtopics`), ≤50 Materials per
+  Topic/Subtopic, ≤200 Topics incl. Subtopics. It also checks the counts
+  against the content doc: DSA 16/7/73, System Design 14/9/42, AI Development
+  14/0/41 (Topics/Subtopics/Materials).
+- **Start** (`services/roadmap-templates.ts#startRoadmapTemplate({templateId})`)
+  copies the Template into one new Roadmap, with its Topics and Materials, in
+  **one transaction**: the Roadmap goes through the same `insertRoadmap` as
+  `createRoadmap` (user-row lock, 50 limit, appended last), and the tree goes
+  in as three bulk inserts with ids generated in the app. Statuses start at
+  `not_started` and `is_done=false`. It records `template_id` and
   `template_version`.
 - Starting the same Template again is allowed. The title gets a suffix:
   "DSA (2)", "DSA (3)" and so on, using the first free number among the User's
-  Roadmap titles.
+  Roadmap titles (`src/lib/learning.ts#nextCopyTitle`).
 - Updating a Template never touches existing copies (ADR-0001).
 
 ## Operations (server functions, all behind `authMiddleware`)
@@ -105,8 +117,8 @@ tests in `tests/integration/` exercise the services. Input schemas are in
 
 | Fn                             | Behavior                                                                                                                                                                                                                                                                         | Errors                                                          |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `listRoadmapTemplates`         | id, title, description, Topic count, plus the User's copies of each (id, title)                                                                                                                                                                                                  | —                                                               |
-| `startRoadmapTemplate`         | see above; returns new Roadmap id                                                                                                                                                                                                                                                | `NOT_FOUND`, `LIMIT_REACHED`                                    |
+| `listRoadmapTemplates`         | each Template's id, title, description, version and `topicCount` (top-level Topics), plus the User's copies of it (`copies: [{id, title}]`, matched by `template_id`)                                                                                                            | —                                                               |
+| `startRoadmapTemplate`         | see above; input `{templateId}`; returns `{id}` of the new Roadmap                                                                                                                                                                                                               | `NOT_FOUND`, `LIMIT_REACHED`                                    |
 | `getRoadmaps`                  | the User's Roadmaps in `sort_order`, each with `progress: {done, counted, percent}`                                                                                                                                                                                              | —                                                               |
 | `getRoadmap`                   | Roadmap + `progress` + Topic tree (`topics[].subtopics[]`, by `sort_order`), each Topic and Subtopic with its `materials[]`. _(planned: per-Topic linked Applications, non-trashed: id, company, role)_                                                                          | `NOT_FOUND`                                                     |
 | `create/update/deleteRoadmap`  | CRUD. Title 1–200 (trimmed), description ≤2,000. A new Roadmap goes last (`max(sort_order)+1`). The limit check holds a lock on the `user` row                                                                                                                                   | `NOT_FOUND`, `LIMIT_REACHED`                                    |
@@ -152,9 +164,3 @@ tests in `tests/integration/` exercise the services. Input schemas are in
 Graph or canvas view of a Roadmap · an ML-fundamentals Template · uploading
 files as Materials · sharing Roadmaps between Users · pushing Template updates
 to existing copies · Learning analytics on the dashboard · automatic URL health checks.
-
-## Open questions for build time
-
-- Preseeded Exercise links to LeetCode were not checked automatically (the
-  check was blocked). They are well-known free problems, but check them by hand
-  before the seed ships.

@@ -1,7 +1,8 @@
 # Roadmap Templates — content
 
-> **Status: planned.** This is the content the three Roadmap Templates are
-> seeded from. Behavior is in [`learning.md`](learning.md); sourcing rules are
+> **Status: built.** This is the content the three Roadmap Templates are
+> seeded from; the code is `src/lib/roadmap-templates/*.ts`, and
+> `templates.test.ts` checks its counts against this doc. Behavior is in [`learning.md`](learning.md); sourcing rules are
 > in [ADR-0001](../adr/0001-original-roadmap-templates-copied-per-user.md).
 > Each outline is our own curation from several public sources (see the
 > sources line under each Template). Every Material is a free public link.
@@ -10,8 +11,11 @@
 > Templates have no Notes. Indented Topics are Subtopics.
 >
 > Links were checked on 2026-12-14. Article and video URLs returned HTTP 200,
-> and YouTube IDs were checked with oEmbed, with titles matching. LeetCode
-> URLs were **not** checked automatically. Check them by hand before seeding.
+> and YouTube IDs were checked with oEmbed, with titles matching. All 49
+> LeetCode problems were checked the same day through LeetCode's public
+> GraphQL `question(titleSlug)` query: each exists, is free (not Premium), and
+> has the difficulty listed here. Our "Lowest Common Ancestor of a BST" is a
+> shortened form of LeetCode's title.
 > When this content changes, bump the Template `version`.
 
 ---

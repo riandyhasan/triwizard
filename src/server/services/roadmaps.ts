@@ -1,34 +1,60 @@
 // Roadmap service: plain (userId, input) functions behind the Learning server
 // fns, scoped by user_id (docs/specs/learning.md, FR-LRN-1).
-import { and, asc, count, eq, inArray, max } from 'drizzle-orm'
+import { and, asc, eq, inArray } from 'drizzle-orm'
 import { db } from '#/db'
 import { materials, roadmaps, topics } from '#/db/schema'
 import { LEARNING_LIMITS, roadmapProgress } from '#/lib/learning'
 import { lockUser } from './locks'
+import type { Tx } from './locks'
 import { assertExactSet } from './order'
+
+/**
+ * Insert a Roadmap for the User inside `tx`: holds the User row lock for the
+ * 50-Roadmap limit and appends it after the User's other Roadmaps. `title` may
+ * be a function of the User's existing titles (used for "DSA (2)" copies).
+ */
+export async function insertRoadmap(
+  tx: Tx,
+  userId: string,
+  values: {
+    title: string | ((existingTitles: string[]) => string)
+    description?: string | null
+    templateId?: string
+    templateVersion?: number
+  },
+) {
+  await lockUser(tx, userId)
+  const existing = await tx
+    .select({ title: roadmaps.title, sortOrder: roadmaps.sortOrder })
+    .from(roadmaps)
+    .where(eq(roadmaps.userId, userId))
+  if (existing.length >= LEARNING_LIMITS.roadmapsPerUser) {
+    throw new Error('LIMIT_REACHED')
+  }
+  const maxOrder = Math.max(-1, ...existing.map((r) => r.sortOrder))
+  const title =
+    typeof values.title === 'function'
+      ? values.title(existing.map((r) => r.title))
+      : values.title
+  const [row] = await tx
+    .insert(roadmaps)
+    .values({
+      userId,
+      title,
+      description: values.description ?? null,
+      templateId: values.templateId ?? null,
+      templateVersion: values.templateVersion ?? null,
+      sortOrder: maxOrder + 1,
+    })
+    .returning({ id: roadmaps.id })
+  return row
+}
 
 export async function createRoadmap(
   userId: string,
   input: { title: string; description?: string | null },
 ) {
-  return db.transaction(async (tx) => {
-    await lockUser(tx, userId)
-    const [{ n, maxOrder }] = await tx
-      .select({ n: count(), maxOrder: max(roadmaps.sortOrder) })
-      .from(roadmaps)
-      .where(eq(roadmaps.userId, userId))
-    if (n >= LEARNING_LIMITS.roadmapsPerUser) throw new Error('LIMIT_REACHED')
-    const [row] = await tx
-      .insert(roadmaps)
-      .values({
-        userId,
-        title: input.title,
-        description: input.description ?? null,
-        sortOrder: (maxOrder ?? -1) + 1,
-      })
-      .returning({ id: roadmaps.id })
-    return row
-  })
+  return db.transaction((tx) => insertRoadmap(tx, userId, input))
 }
 
 export async function listRoadmaps(userId: string) {

@@ -2,6 +2,7 @@
 // delegates to a service in src/server/services/ with context.userId.
 import { createServerFn } from '@tanstack/react-start'
 import { authMiddleware } from '@/server/middleware/auth'
+import { z } from 'zod'
 import { idParamSchema } from '@/lib/validators'
 import {
   createMaterialSchema,
@@ -15,6 +16,7 @@ import {
   updateTopicSchema,
 } from '@/lib/learning'
 import * as materialsService from '@/server/services/materials'
+import * as templatesService from '@/server/services/roadmap-templates'
 import * as roadmapsService from '@/server/services/roadmaps'
 import * as topicsService from '@/server/services/topics'
 
@@ -124,4 +126,19 @@ export const toggleMaterialDone = createServerFn({ method: 'POST' })
   .inputValidator(idParamSchema)
   .handler(({ data, context }) =>
     materialsService.toggleMaterialDone(context.userId, data),
+  )
+
+/* -------------------------- Roadmap Templates -------------------------- */
+
+export const listRoadmapTemplates = createServerFn({ method: 'GET' })
+  .middleware([authMiddleware])
+  .handler(({ context }) =>
+    templatesService.listRoadmapTemplates(context.userId),
+  )
+
+export const startRoadmapTemplate = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
+  .inputValidator(z.object({ templateId: z.string().min(1).max(50) }))
+  .handler(({ data, context }) =>
+    templatesService.startRoadmapTemplate(context.userId, data),
   )

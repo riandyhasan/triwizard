@@ -8,7 +8,7 @@ export const LEARNING_LIMITS = {
   materialsPerTopic: 50,
 } as const
 
-const titleSchema = z.string().trim().min(1).max(200)
+export const titleSchema = z.string().trim().min(1).max(200)
 
 const descriptionSchema = z.string().max(2000).nullable().optional()
 
@@ -96,4 +96,13 @@ export function roadmapProgress(statuses: TopicStatus[]) {
   const counted = statuses.filter((s) => s !== 'skipped').length
   const percent = counted === 0 ? null : Math.round((done / counted) * 100)
   return { done, counted, percent }
+}
+
+/** "DSA", then "DSA (2)", "DSA (3)"…: the first title not already taken. */
+export function nextCopyTitle(base: string, existingTitles: string[]): string {
+  const taken = new Set(existingTitles)
+  if (!taken.has(base)) return base
+  let n = 2
+  while (taken.has(`${base} (${n})`)) n++
+  return `${base} (${n})`
 }
